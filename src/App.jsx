@@ -336,7 +336,7 @@ function ArenaEntryScreen({ onBack, onEnter }) {
   )
 }
 
-function QuizScreen({ nickname }) {
+function QuizScreen({ nickname, onCorrect }) {
   const [seconds, setSeconds] = useState(12)
   const [selectedAnswer, setSelectedAnswer] = useState('')
   const answers = [
@@ -411,7 +411,12 @@ function QuizScreen({ nickname }) {
               key={answer.letter}
               aria-pressed={selectedAnswer === answer.letter}
               disabled={Boolean(selectedAnswer) || seconds === 0}
-              onClick={() => setSelectedAnswer(answer.letter)}
+              onClick={() => {
+                setSelectedAnswer(answer.letter)
+                if (answer.letter === 'B') {
+                  onCorrect(Math.max(1, 12 - seconds))
+                }
+              }}
             >
               <span className="answer-letter">{answer.letter}</span>
               <span className="answer-value">{answer.value}</span>
@@ -432,11 +437,64 @@ function QuizScreen({ nickname }) {
   )
 }
 
+function QuizResultScreen({ answerTime, onBackToQuestion }) {
+  return (
+    <main className="quiz-result-screen">
+      <section className="quiz-result-content" aria-labelledby="result-title">
+        <p className="result-question-count">Soal 3 / 10</p>
+
+        <section className="correct-result">
+          <svg
+            className="result-check"
+            aria-hidden="true"
+            fill="none"
+            viewBox="0 0 32 32"
+          >
+            <path
+              d="m5 16 7 7L27 8"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="3"
+            />
+          </svg>
+          <h1 id="result-title">Benar!</h1>
+          <p>+120 poin · menjawab dalam {answerTime} detik</p>
+        </section>
+
+        <div className="result-stats">
+          <section className="result-stat-card">
+            <span>Peringkat</span>
+            <strong>#2</strong>
+          </section>
+          <section className="result-stat-card">
+            <span>Total poin</span>
+            <strong className="result-total-points">940</strong>
+          </section>
+        </div>
+
+        <section className="explanation-card">
+          <h2>Pembahasan</h2>
+          <p>S₁₀ = 10/2 × (2 × 2 + 9 × 2) = 5 × 22 = 110</p>
+        </section>
+
+        <footer className="result-footer">
+          <p>Soal berikutnya muncul saat guru melanjutkan di smartboard.</p>
+          <button type="button" onClick={onBackToQuestion}>
+            Kembali ke soal (simulasi)
+          </button>
+        </footer>
+      </section>
+    </main>
+  )
+}
+
 function App() {
   const [progress, setProgress] = useState(0)
   const [isReady, setIsReady] = useState(false)
   const [currentScreen, setCurrentScreen] = useState('home')
   const [playerName, setPlayerName] = useState('Rara')
+  const [answerTime, setAnswerTime] = useState(6)
 
   useEffect(() => {
     const duration = 2800
@@ -471,7 +529,24 @@ function App() {
   }
 
   if (currentScreen === 'quiz') {
-    return <QuizScreen nickname={playerName} />
+    return (
+      <QuizScreen
+        nickname={playerName}
+        onCorrect={(timeTaken) => {
+          setAnswerTime(timeTaken)
+          setCurrentScreen('result')
+        }}
+      />
+    )
+  }
+
+  if (currentScreen === 'result') {
+    return (
+      <QuizResultScreen
+        answerTime={answerTime}
+        onBackToQuestion={() => setCurrentScreen('quiz')}
+      />
+    )
   }
 
   return <Dashboard onJoin={() => setCurrentScreen('join')} />
