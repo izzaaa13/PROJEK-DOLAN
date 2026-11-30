@@ -278,31 +278,12 @@ function Dashboard({ onJoin }) {
   )
 }
 
-function RoomJoinScreen({ onBack }) {
-  const [roomCode, setRoomCode] = useState('')
+function ArenaEntryScreen({ onBack, onEnter }) {
   const [nickname, setNickname] = useState('')
-  const [feedback, setFeedback] = useState('')
-
-  function handleRoomCodeChange(event) {
-    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
-    setRoomCode(digits.length > 3 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits)
-    setFeedback('')
-  }
 
   function handleSubmit(event) {
     event.preventDefault()
-
-    if (roomCode.replace(/\s/g, '').length !== 6) {
-      setFeedback('Masukkan kode room yang terdiri dari 6 angka.')
-      return
-    }
-
-    if (!nickname.trim()) {
-      setFeedback('Masukkan nama panggilan terlebih dahulu.')
-      return
-    }
-
-    setFeedback('Kode room dan nama panggilan siap digunakan.')
+    onEnter(nickname.trim() || 'Rara')
   }
 
   return (
@@ -320,27 +301,19 @@ function RoomJoinScreen({ onBack }) {
           </div>
           <h1 id="arena-title">ASALink Arena</h1>
           <p className="arena-description">
-            Masukkan kode yang tampil di smartboard kelas.
+            Bersiap untuk mulai kuis bersama kelasmu.
           </p>
 
-          <form className="room-form" onSubmit={handleSubmit} noValidate>
-            <label className="field-label" htmlFor="room-code">
-              Kode room
-            </label>
-            <input
-              className="room-code-input"
-              id="room-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={7}
-              placeholder="482 913"
-              value={roomCode}
-              onChange={handleRoomCodeChange}
-            />
+          <form className="arena-start-form" onSubmit={handleSubmit}>
+            <div className="room-code-group">
+              <span className="field-label">Kode room</span>
+              <div className="room-code-display" aria-label="Kode room 482 913">
+                482 913
+              </div>
+            </div>
 
             <label className="field-label nickname-label" htmlFor="nickname">
-              Nama panggilan
+              Nama panggilan (opsional)
             </label>
             <input
               className="nickname-input"
@@ -350,26 +323,8 @@ function RoomJoinScreen({ onBack }) {
               maxLength={24}
               placeholder="Contoh: Rara"
               value={nickname}
-              onChange={(event) => {
-                setNickname(event.target.value)
-                setFeedback('')
-              }}
+              onChange={(event) => setNickname(event.target.value)}
             />
-
-            <button
-              className="qr-scan-button"
-              type="button"
-              onClick={() => setFeedback('Pemindai QR belum tersedia. Masukkan kode secara manual.')}
-            >
-              <Icon name="qr" size={20} />
-              Pindai QR di smartboard
-            </button>
-
-            {feedback && (
-              <p className="join-feedback" role="status">
-                {feedback}
-              </p>
-            )}
 
             <button className="enter-arena-button" type="submit">
               Masuk arena
@@ -381,10 +336,107 @@ function RoomJoinScreen({ onBack }) {
   )
 }
 
+function QuizScreen({ nickname }) {
+  const [seconds, setSeconds] = useState(12)
+  const [selectedAnswer, setSelectedAnswer] = useState('')
+  const answers = [
+    { letter: 'A', value: '100' },
+    { letter: 'B', value: '110' },
+    { letter: 'C', value: '120' },
+    { letter: 'D', value: '90' },
+  ]
+
+  useEffect(() => {
+    if (selectedAnswer) {
+      return undefined
+    }
+
+    const timer = window.setInterval(() => {
+      setSeconds((remaining) => {
+        if (remaining <= 1) {
+          window.clearInterval(timer)
+          return 0
+        }
+
+        return remaining - 1
+      })
+    }, 1000)
+
+    return () => window.clearInterval(timer)
+  }, [selectedAnswer])
+
+  const feedback = selectedAnswer
+    ? selectedAnswer === 'B'
+      ? 'Benar! Jawabanmu tepat.'
+      : 'Belum tepat. Jawaban yang benar: B · 110.'
+    : seconds === 0
+      ? 'Waktu habis. Jawaban yang benar: B · 110.'
+      : 'Ketuk satu jawaban. Jawaban tercepat yang benar dapat poin lebih besar.'
+
+  return (
+    <main className="quiz-screen">
+      <section className="quiz-content" aria-labelledby="question-title">
+        <header className="quiz-header">
+          <span>Soal 3 / 10</span>
+          <span>{nickname} · 820 poin</span>
+        </header>
+
+        <div
+          className="quiz-progress"
+          role="progressbar"
+          aria-label="Progres kuis"
+          aria-valuemin="0"
+          aria-valuemax="10"
+          aria-valuenow="3"
+        >
+          <span />
+        </div>
+
+        <section className="question-card">
+          <h1 id="question-title">
+            Jumlah 10 suku pertama deret 2 + 4 + 6 + ... adalah?
+          </h1>
+          <p>
+            Lihat juga di smartboard · sisa <strong>{seconds}</strong> detik
+          </p>
+        </section>
+
+        <div className="quiz-answers" aria-label="Pilihan jawaban">
+          {answers.map((answer) => (
+            <button
+              className={`quiz-answer quiz-answer--${answer.letter.toLowerCase()}${
+                selectedAnswer === answer.letter ? ' is-selected' : ''
+              }`}
+              type="button"
+              key={answer.letter}
+              aria-pressed={selectedAnswer === answer.letter}
+              disabled={Boolean(selectedAnswer) || seconds === 0}
+              onClick={() => setSelectedAnswer(answer.letter)}
+            >
+              <span className="answer-letter">{answer.letter}</span>
+              <span className="answer-value">{answer.value}</span>
+            </button>
+          ))}
+        </div>
+
+        <p
+          className={`quiz-instruction${
+            selectedAnswer === 'B' ? ' is-correct' : ''
+          }${selectedAnswer && selectedAnswer !== 'B' ? ' is-incorrect' : ''}`}
+          role="status"
+        >
+          {feedback}
+        </p>
+      </section>
+    </main>
+  )
+}
+
 function App() {
   const [progress, setProgress] = useState(0)
   const [isReady, setIsReady] = useState(false)
   const [currentScreen, setCurrentScreen] = useState('home')
+  const [playerName, setPlayerName] = useState('Rara')
 
   useEffect(() => {
     const duration = 2800
@@ -407,7 +459,19 @@ function App() {
   }
 
   if (currentScreen === 'join') {
-    return <RoomJoinScreen onBack={() => setCurrentScreen('home')} />
+    return (
+      <ArenaEntryScreen
+        onBack={() => setCurrentScreen('home')}
+        onEnter={(nickname) => {
+          setPlayerName(nickname)
+          setCurrentScreen('quiz')
+        }}
+      />
+    )
+  }
+
+  if (currentScreen === 'quiz') {
+    return <QuizScreen nickname={playerName} />
   }
 
   return <Dashboard onJoin={() => setCurrentScreen('join')} />
