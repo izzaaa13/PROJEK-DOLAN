@@ -21,6 +21,12 @@ function Icon({ name, size = 20 }) {
         <path d="m13 6 6 6-6 6" />
       </>
     ),
+    back: (
+      <>
+        <path d="M19 12H5" />
+        <path d="m12 19-7-7 7-7" />
+      </>
+    ),
     bell: (
       <>
         <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
@@ -156,7 +162,7 @@ function LessonCard({ badge, title, detail, color }) {
   )
 }
 
-function Dashboard() {
+function Dashboard({ onJoin }) {
   return (
     <main className="dashboard" id="beranda">
       <div className="dashboard-content">
@@ -185,15 +191,15 @@ function Dashboard() {
             Matematika · Bab 3
           </h2>
           <p className="challenge-detail">[Nama Guru] · 18 siswa sudah bergabung</p>
-          <a className="join-button" href="#latihan">
+          <button className="join-button" type="button" onClick={onJoin}>
             <span>Gabung sekarang</span>
             <span className="join-arrow">
               <Icon name="arrow" size={19} />
             </span>
-          </a>
+          </button>
         </section>
 
-        <a className="room-card" id="room" href="#room">
+        <button className="room-card" type="button" onClick={onJoin}>
           <span className="room-icon">
             <Icon name="qr" size={22} />
           </span>
@@ -202,7 +208,7 @@ function Dashboard() {
             <span>Ketik kode atau pindai QR di smartboard</span>
           </span>
           <Icon name="arrow" size={19} />
-        </a>
+        </button>
 
         <section className="stats-grid" id="peringkat" aria-label="Statistik belajar">
           <StatCard
@@ -272,9 +278,113 @@ function Dashboard() {
   )
 }
 
+function RoomJoinScreen({ onBack }) {
+  const [roomCode, setRoomCode] = useState('')
+  const [nickname, setNickname] = useState('')
+  const [feedback, setFeedback] = useState('')
+
+  function handleRoomCodeChange(event) {
+    const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
+    setRoomCode(digits.length > 3 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits)
+    setFeedback('')
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+
+    if (roomCode.replace(/\s/g, '').length !== 6) {
+      setFeedback('Masukkan kode room yang terdiri dari 6 angka.')
+      return
+    }
+
+    if (!nickname.trim()) {
+      setFeedback('Masukkan nama panggilan terlebih dahulu.')
+      return
+    }
+
+    setFeedback('Kode room dan nama panggilan siap digunakan.')
+  }
+
+  return (
+    <main className="join-screen">
+      <div className="join-layout">
+        <header className="join-header">
+          <button className="back-button" type="button" onClick={onBack} aria-label="Kembali ke beranda">
+            <Icon name="back" size={21} />
+          </button>
+        </header>
+
+        <section className="join-content" aria-labelledby="arena-title">
+          <div className="arena-mark" aria-hidden="true">
+            A
+          </div>
+          <h1 id="arena-title">ASALink Arena</h1>
+          <p className="arena-description">
+            Masukkan kode yang tampil di smartboard kelas.
+          </p>
+
+          <form className="room-form" onSubmit={handleSubmit} noValidate>
+            <label className="field-label" htmlFor="room-code">
+              Kode room
+            </label>
+            <input
+              className="room-code-input"
+              id="room-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={7}
+              placeholder="482 913"
+              value={roomCode}
+              onChange={handleRoomCodeChange}
+            />
+
+            <label className="field-label nickname-label" htmlFor="nickname">
+              Nama panggilan
+            </label>
+            <input
+              className="nickname-input"
+              id="nickname"
+              type="text"
+              autoComplete="nickname"
+              maxLength={24}
+              placeholder="Contoh: Rara"
+              value={nickname}
+              onChange={(event) => {
+                setNickname(event.target.value)
+                setFeedback('')
+              }}
+            />
+
+            <button
+              className="qr-scan-button"
+              type="button"
+              onClick={() => setFeedback('Pemindai QR belum tersedia. Masukkan kode secara manual.')}
+            >
+              <Icon name="qr" size={20} />
+              Pindai QR di smartboard
+            </button>
+
+            {feedback && (
+              <p className="join-feedback" role="status">
+                {feedback}
+              </p>
+            )}
+
+            <button className="enter-arena-button" type="submit">
+              Masuk arena
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+  )
+}
+
 function App() {
   const [progress, setProgress] = useState(0)
   const [isReady, setIsReady] = useState(false)
+  const [currentScreen, setCurrentScreen] = useState('home')
 
   useEffect(() => {
     const duration = 2800
@@ -292,7 +402,15 @@ function App() {
     return () => window.clearInterval(timer)
   }, [])
 
-  return isReady ? <Dashboard /> : <SplashScreen progress={progress} />
+  if (!isReady) {
+    return <SplashScreen progress={progress} />
+  }
+
+  if (currentScreen === 'join') {
+    return <RoomJoinScreen onBack={() => setCurrentScreen('home')} />
+  }
+
+  return <Dashboard onJoin={() => setCurrentScreen('join')} />
 }
 
 export default App

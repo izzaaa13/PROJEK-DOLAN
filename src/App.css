@@ -302,17 +302,20 @@
 
 .join-button {
   display: flex;
+  width: 100%;
   min-height: 44px;
   align-items: center;
   justify-content: space-between;
   margin-top: 13px;
   padding: 4px 6px 4px 15px;
+  border: 0;
   border-radius: 14px;
   background: #fff;
   color: #3869e9;
+  cursor: pointer;
   font-size: 13px;
   font-weight: 750;
-  text-decoration: none;
+  text-align: left;
 }
 
 .join-arrow {
@@ -327,15 +330,18 @@
 
 .room-card {
   display: flex;
+  width: 100%;
   min-height: 64px;
   align-items: center;
   gap: 11px;
   margin-top: 14px;
   padding: 10px 13px;
+  border: 0;
   border-radius: 18px;
   background: #fff;
   color: var(--dashboard-ink);
-  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
 }
 
 .room-icon {
@@ -571,11 +577,193 @@
   font-weight: 750;
 }
 
+.join-screen {
+  --arena-panel: #20224c;
+  --arena-border: #2b2e62;
+
+  width: min(100%, 430px);
+  min-height: 100svh;
+  margin-inline: auto;
+  background: #10132f;
+  color: #f7f7ff;
+}
+
+.join-layout {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  padding: 22px 24px max(26px, env(safe-area-inset-bottom));
+}
+
+.join-header {
+  display: flex;
+  height: 40px;
+  align-items: center;
+}
+
+.back-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 4%);
+  color: #e8eaff;
+  cursor: pointer;
+}
+
+.join-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 20px;
+}
+
+.arena-mark {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  align-self: center;
+  place-items: center;
+  border-radius: 16px;
+  background: #4038d1;
+  color: #fff;
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.join-content h1 {
+  margin: 12px 0 0;
+  color: #f5f5ff;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.arena-description {
+  max-width: 320px;
+  align-self: center;
+  margin-top: 10px;
+  color: #b6bad3;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.room-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 25px;
+}
+
+.field-label {
+  color: #d7d9ec;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.room-code-input,
+.nickname-input {
+  width: 100%;
+  border: 1px solid var(--arena-border);
+  border-radius: 14px;
+  outline: none;
+  background: var(--arena-panel);
+  color: #f5f5ff;
+}
+
+.room-code-input {
+  height: 72px;
+  margin-top: 8px;
+  color: #ffb456;
+  font-size: 31px;
+  font-weight: 750;
+  letter-spacing: 6px;
+  text-align: center;
+}
+
+.room-code-input::placeholder {
+  color: #ffb456;
+  opacity: 1;
+}
+
+.nickname-label {
+  margin-top: 24px;
+}
+
+.nickname-input {
+  height: 50px;
+  margin-top: 8px;
+  padding: 0 15px;
+  font-size: 14px;
+}
+
+.nickname-input::placeholder {
+  color: #747a9d;
+  opacity: 1;
+}
+
+.room-code-input:focus,
+.nickname-input:focus {
+  border-color: #635be9;
+  box-shadow: 0 0 0 3px rgb(99 91 233 / 18%);
+}
+
+.qr-scan-button {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+  border: 1px solid var(--arena-border);
+  border-radius: 14px;
+  background: transparent;
+  color: #e3e5f5;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qr-scan-button svg {
+  color: #b9bddb;
+}
+
+.join-feedback {
+  margin-top: 12px;
+  color: #ffd08b;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.enter-arena-button {
+  min-height: 52px;
+  margin-top: auto;
+  border: 0;
+  border-radius: 14px;
+  background: #ff730f;
+  color: #26180d;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.enter-arena-button:hover {
+  background: #ff8125;
+}
+
 .nav-item:focus-visible,
 .join-button:focus-visible,
 .room-card:focus-visible,
 .section-heading a:focus-visible,
-.play-button:focus-visible {
+.play-button:focus-visible,
+.back-button:focus-visible,
+.qr-scan-button:focus-visible,
+.enter-arena-button:focus-visible {
   outline: 3px solid #88a6fb;
   outline-offset: 3px;
 }
