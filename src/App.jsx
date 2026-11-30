@@ -1,121 +1,65 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
-
+function DolanMark() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="dolan-mark" aria-hidden="true">
+      <span className="mark-tile mark-tile--orange" />
+      <span className="mark-tile mark-tile--blue">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <path d="m12 2.8 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 2.8Z" />
+        </svg>
+      </span>
+      <span className="mark-tile mark-tile--mint" />
+      <span className="mark-tile mark-tile--lavender" />
+    </div>
+  )
+}
+
+function App() {
+  return (
+    <main className="welcome-screen">
+      <div className="shape shape--top" aria-hidden="true" />
+      <div className="shape shape--top-small" aria-hidden="true" />
+      <div className="shape shape--bottom" aria-hidden="true" />
+      <div className="shape shape--bottom-small" aria-hidden="true" />
+
+      <section className="welcome-content" aria-labelledby="brand-name">
+        <div className="brand">
+          <DolanMark />
+          <h1 id="brand-name">DOLAN</h1>
+          <p className="tagline">
+            Digital Olah Logika
+            <br />
+            Ajar Nusantara
+          </p>
+          <span className="brand-pill">Main sambil mikir</span>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
+
+        <div className="welcome-footer">
+          <div
+            className="loading-track"
+            role="progressbar"
+            aria-label="Memuat aplikasi"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="58"
+          >
+            <span />
+          </div>
+
+          <div className="university-mark" aria-label="Logo Universitas Nurul Huda">
+            <span>LOGO</span>
+            <strong>UNUHA</strong>
+          </div>
+          <p className="developed-by">Dikembangkan oleh</p>
+          <p className="university-name">
+            Pendidikan Teknologi Informasi
+            <br />
+            Universitas Nurul Huda
           </p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
       </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </main>
   )
 }
 
