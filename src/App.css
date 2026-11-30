@@ -138,6 +138,7 @@
   height: 100%;
   border-radius: inherit;
   background: #fff;
+  transition: width 0.1s linear;
 }
 
 .university-mark {
@@ -170,6 +171,413 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1.35;
+}
+
+.dashboard {
+  --dashboard-ink: #263248;
+  --dashboard-muted: #8290a6;
+
+  position: relative;
+  width: min(100%, 430px);
+  min-height: 100svh;
+  margin-inline: auto;
+  padding: 45px 20px calc(100px + env(safe-area-inset-bottom));
+  color: var(--dashboard-ink);
+  background: #f5f7fb;
+}
+
+.dashboard-content {
+  width: 100%;
+  max-width: 390px;
+  margin-inline: auto;
+}
+
+.student-header {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.student-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 13px;
+  background: #31c5b5;
+  color: #153c42;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.student-greeting {
+  min-width: 0;
+  flex: 1;
+}
+
+.student-class {
+  overflow: hidden;
+  color: #78859b;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-greeting h1 {
+  margin: 1px 0 0;
+  color: var(--dashboard-ink);
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+}
+
+.notification-icon {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 13px;
+  background: #fff;
+  color: #3c4659;
+}
+
+.notification-icon span {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: #f15b5b;
+}
+
+.class-challenge {
+  padding: 18px;
+  border-radius: 23px;
+  background: #3163e8;
+  box-shadow: 0 8px 18px rgb(49 99 232 / 12%);
+  color: #fff;
+}
+
+.live-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgb(255 255 255 / 90%);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.live-status span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #58e0cb;
+  box-shadow: 0 0 0 3px rgb(88 224 203 / 13%);
+}
+
+.class-challenge h2 {
+  margin: 13px 0 8px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.45px;
+  line-height: 1.18;
+}
+
+.challenge-detail {
+  overflow: hidden;
+  color: rgb(255 255 255 / 76%);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.join-button {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 13px;
+  padding: 4px 6px 4px 15px;
+  border-radius: 14px;
+  background: #fff;
+  color: #3869e9;
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.join-arrow {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: #3970ef;
+  color: #fff;
+}
+
+.room-card {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 11px;
+  margin-top: 14px;
+  padding: 10px 13px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--dashboard-ink);
+  text-decoration: none;
+}
+
+.room-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: #edf2ff;
+  color: #5278e9;
+}
+
+.room-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.room-copy strong {
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.room-copy > span {
+  overflow: hidden;
+  color: #7e899d;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-card > svg {
+  flex: 0 0 auto;
+  color: #4a78ee;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.stat-card {
+  min-width: 0;
+  min-height: 96px;
+  padding: 11px 10px 9px;
+  border-radius: 17px;
+  background: #fff;
+}
+
+.stat-card h3 {
+  overflow: hidden;
+  margin: 0;
+  color: #6f7b8f;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-value {
+  display: block;
+  margin-top: 4px;
+  color: #243148;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  line-height: 1;
+}
+
+.stat-track {
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e9edf4;
+}
+
+.stat-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.stat-note {
+  overflow: hidden;
+  margin-top: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practice-section {
+  margin-top: 19px;
+  scroll-margin-top: 16px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 11px;
+}
+
+.section-heading h2 {
+  margin: 0;
+  color: var(--dashboard-ink);
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.25px;
+}
+
+.section-heading a {
+  color: #4775e8;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.lesson-list {
+  display: grid;
+  gap: 10px;
+}
+
+.lesson-card {
+  display: flex;
+  min-height: 65px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 17px;
+  background: #fff;
+}
+
+.lesson-badge {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 13px;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.lesson-badge--orange {
+  background: #fff0dd;
+  color: #a64e20;
+}
+
+.lesson-badge--mint {
+  background: #d9f6f1;
+  color: #187d73;
+}
+
+.lesson-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.lesson-copy h3 {
+  overflow: hidden;
+  margin: 0;
+  color: #2c374b;
+  font-size: 12px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lesson-copy p {
+  overflow: hidden;
+  margin-top: 3px;
+  color: #8490a2;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-button {
+  min-width: 56px;
+  min-height: 34px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 11px;
+  background: #31c5b5;
+  color: #134a49;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.play-button:hover {
+  background: #25b4a5;
+}
+
+.bottom-navigation {
+  position: fixed;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  width: min(100%, 430px);
+  min-height: calc(84px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(4, 1fr);
+  margin-inline: auto;
+  padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid #edf0f5;
+  background: rgb(255 255 255 / 97%);
+  box-shadow: 0 -7px 20px rgb(30 45 80 / 4%);
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #7c879b;
+  font-size: 10px;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.nav-item.is-active {
+  color: #4775e8;
+  font-weight: 750;
+}
+
+.nav-item:focus-visible,
+.join-button:focus-visible,
+.room-card:focus-visible,
+.section-heading a:focus-visible,
+.play-button:focus-visible {
+  outline: 3px solid #88a6fb;
+  outline-offset: 3px;
 }
 
 .shape {

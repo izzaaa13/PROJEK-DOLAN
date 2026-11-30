@@ -1,4 +1,67 @@
+import { useEffect, useState } from 'react'
 import './App.css'
+
+function Icon({ name, size = 20 }) {
+  const sharedProps = {
+    'aria-hidden': true,
+    fill: 'none',
+    height: size,
+    stroke: 'currentColor',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    strokeWidth: 1.8,
+    viewBox: '0 0 24 24',
+    width: size,
+  }
+
+  const icons = {
+    arrow: (
+      <>
+        <path d="M5 12h13" />
+        <path d="m13 6 6 6-6 6" />
+      </>
+    ),
+    bell: (
+      <>
+        <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+        <path d="M10 21h4" />
+      </>
+    ),
+    book: (
+      <>
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z" />
+        <path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" />
+        <path d="M8 7h8M8 10h6" />
+      </>
+    ),
+    home: (
+      <>
+        <path d="m3 10 9-7 9 7" />
+        <path d="M5 9v11h14V9M9 20v-6h6v6" />
+      </>
+    ),
+    qr: (
+      <>
+        <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" />
+        <path d="M14 14h2v2h-2zM18 14h2M14 18v2h2M18 18h2v2" />
+      </>
+    ),
+    trophy: (
+      <>
+        <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />
+        <path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4" />
+      </>
+    ),
+    user: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </>
+    ),
+  }
+
+  return <svg {...sharedProps}>{icons[name]}</svg>
+}
 
 function DolanMark() {
   return (
@@ -15,7 +78,7 @@ function DolanMark() {
   )
 }
 
-function App() {
+function SplashScreen({ progress }) {
   return (
     <main className="welcome-screen">
       <div className="shape shape--top" aria-hidden="true" />
@@ -42,9 +105,9 @@ function App() {
             aria-label="Memuat aplikasi"
             aria-valuemin="0"
             aria-valuemax="100"
-            aria-valuenow="58"
+            aria-valuenow={Math.round(progress)}
           >
-            <span />
+            <span style={{ width: `${progress}%` }} />
           </div>
 
           <div className="university-mark" aria-label="Logo Universitas Nurul Huda">
@@ -61,6 +124,175 @@ function App() {
       </section>
     </main>
   )
+}
+
+function StatCard({ title, value, note, progress, color }) {
+  return (
+    <article className="stat-card">
+      <h3>{title}</h3>
+      <strong className="stat-value">{value}</strong>
+      <div className="stat-track" aria-hidden="true">
+        <span style={{ width: `${progress}%`, backgroundColor: color }} />
+      </div>
+      <p className="stat-note" style={{ color }}>
+        {note}
+      </p>
+    </article>
+  )
+}
+
+function LessonCard({ badge, title, detail, color }) {
+  return (
+    <article className="lesson-card">
+      <span className={`lesson-badge ${color}`}>{badge}</span>
+      <div className="lesson-copy">
+        <h3>{title}</h3>
+        <p>{detail}</p>
+      </div>
+      <button className="play-button" type="button">
+        Main
+      </button>
+    </article>
+  )
+}
+
+function Dashboard() {
+  return (
+    <main className="dashboard" id="beranda">
+      <div className="dashboard-content">
+        <header className="student-header" id="profil">
+          <div className="student-avatar" aria-hidden="true">
+            RA
+          </div>
+          <div className="student-greeting">
+            <p className="student-class">XI IPA 2 · SMA [Nama]</p>
+            <h1>Hai, Rara</h1>
+          </div>
+          <div className="notification-icon" role="img" aria-label="Notifikasi baru">
+            <Icon name="bell" size={21} />
+            <span />
+          </div>
+        </header>
+
+        <section className="class-challenge" aria-labelledby="challenge-title">
+          <p className="live-status">
+            <span />
+            Sedang berlangsung di kelasmu
+          </p>
+          <h2 id="challenge-title">
+            Speed Clash
+            <br />
+            Matematika · Bab 3
+          </h2>
+          <p className="challenge-detail">[Nama Guru] · 18 siswa sudah bergabung</p>
+          <a className="join-button" href="#latihan">
+            <span>Gabung sekarang</span>
+            <span className="join-arrow">
+              <Icon name="arrow" size={19} />
+            </span>
+          </a>
+        </section>
+
+        <a className="room-card" id="room" href="#room">
+          <span className="room-icon">
+            <Icon name="qr" size={22} />
+          </span>
+          <span className="room-copy">
+            <strong>Punya kode room?</strong>
+            <span>Ketik kode atau pindai QR di smartboard</span>
+          </span>
+          <Icon name="arrow" size={19} />
+        </a>
+
+        <section className="stats-grid" id="peringkat" aria-label="Statistik belajar">
+          <StatCard
+            title="Poin minggu ini"
+            value="940"
+            note="+20%"
+            progress={78}
+            color="#ff9c54"
+          />
+          <StatCard
+            title="Peringkat kelas"
+            value="#2"
+            note="dari 32"
+            progress={84}
+            color="#30c4b0"
+          />
+          <StatCard
+            title="Akurasi"
+            value="78%"
+            note="4 hari beruntun"
+            progress={78}
+            color="#4779f5"
+          />
+        </section>
+
+        <section className="practice-section" id="latihan">
+          <div className="section-heading">
+            <h2>Latihan mandiri</h2>
+            <a href="#latihan">Semua</a>
+          </div>
+          <div className="lesson-list">
+            <LessonCard
+              badge="Bab 3"
+              title="Barisan dan deret"
+              detail="Matematika · 10 soal · lanjutkan 6/10"
+              color="lesson-badge--orange"
+            />
+            <LessonCard
+              badge="Bab 2"
+              title="Sistem gerak manusia"
+              detail="Biologi · 12 soal · baru"
+              color="lesson-badge--mint"
+            />
+          </div>
+        </section>
+      </div>
+
+      <nav className="bottom-navigation" aria-label="Navigasi utama">
+        <a className="nav-item is-active" href="#beranda" aria-current="page">
+          <Icon name="home" size={21} />
+          <span>Beranda</span>
+        </a>
+        <a className="nav-item" href="#latihan">
+          <Icon name="book" size={21} />
+          <span>Latihan</span>
+        </a>
+        <a className="nav-item" href="#peringkat">
+          <Icon name="trophy" size={21} />
+          <span>Peringkat</span>
+        </a>
+        <a className="nav-item" href="#profil">
+          <Icon name="user" size={21} />
+          <span>Profil</span>
+        </a>
+      </nav>
+    </main>
+  )
+}
+
+function App() {
+  const [progress, setProgress] = useState(0)
+  const [isReady, setIsReady] = useState(false)
+
+  useEffect(() => {
+    const duration = 2800
+    const startedAt = Date.now()
+    const timer = window.setInterval(() => {
+      const nextProgress = Math.min(((Date.now() - startedAt) / duration) * 100, 100)
+      setProgress(nextProgress)
+
+      if (nextProgress === 100) {
+        window.clearInterval(timer)
+        setIsReady(true)
+      }
+    }, 32)
+
+    return () => window.clearInterval(timer)
+  }, [])
+
+  return isReady ? <Dashboard /> : <SplashScreen progress={progress} />
 }
 
 export default App
