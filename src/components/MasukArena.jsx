@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from './Icons'
 
-export default function MasukArena({ onBack }) {
+export default function MasukArena({ onBack, onEnter }) {
   const [roomCode, setRoomCode] = useState('')
   const [nickname, setNickname] = useState('')
   const [feedback, setFeedback] = useState('')
@@ -25,7 +25,7 @@ export default function MasukArena({ onBack }) {
       return
     }
 
-    setFeedback('Kode room dan nama panggilan siap digunakan.')
+    onEnter(nickname.trim())
   }
 
   return (

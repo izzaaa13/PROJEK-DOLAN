@@ -30,7 +30,7 @@ function LessonCard({ badge, title, detail, color, buttonLabel = 'Main', onClick
   )
 }
 
-export default function Dashboard({ onJoin, onViewResult }) {
+export default function Dashboard({ onJoin, onNavigate, onViewResult }) {
   return (
     <main className="dashboard" id="beranda">
       <div className="dashboard-content">
@@ -105,7 +105,15 @@ export default function Dashboard({ onJoin, onViewResult }) {
         <section className="practice-section" id="latihan">
           <div className="section-heading">
             <h2>Latihan mandiri</h2>
-            <a href="#latihan">Semua</a>
+            <a
+              href="#latihan"
+              onClick={(event) => {
+                event.preventDefault()
+                onNavigate('lessons')
+              }}
+            >
+              Semua
+            </a>
           </div>
           <div className="lesson-list">
             <LessonCard
@@ -131,7 +139,14 @@ export default function Dashboard({ onJoin, onViewResult }) {
           <Icon name="home" size={21} />
           <span>Beranda</span>
         </a>
-        <a className="nav-item" href="#latihan">
+        <a
+          className="nav-item"
+          href="#latihan"
+          onClick={(event) => {
+            event.preventDefault()
+            onNavigate('lessons')
+          }}
+        >
           <Icon name="book" size={21} />
           <span>Latihan</span>
         </a>
