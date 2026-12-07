@@ -5,6 +5,7 @@ import Latihan from './components/Latihan'
 import MasukArena from './components/MasukArena'
 import SplashScreen from './components/SplashScreen'
 import HasilLatihan from './components/HasilLatihan'
+import Peringkat from './components/Peringkat'
 import { latihanList } from './latihanData'
 
 function QuizScreen({ nickname, onCorrect, lesson }) {
@@ -171,14 +172,13 @@ function App() {
       <HasilLatihan
         onClose={() => setCurrentScreen('home')}
         onContinue={() => setCurrentScreen('home')}
-        onRanking={() => {
-          setCurrentScreen('home')
-          window.setTimeout(() => {
-            document.getElementById('peringkat')?.scrollIntoView({ behavior: 'smooth' })
-          }, 0)
-        }}
+        onRanking={() => setCurrentScreen('ranking')}
       />
     )
+  }
+
+  if (currentScreen === 'ranking') {
+    return <Peringkat onNavigate={setCurrentScreen} />
   }
 
   return (

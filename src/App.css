@@ -718,6 +718,96 @@
   box-shadow: 0 0 0 3px rgb(99 91 233 / 18%);
 }
 
+.room-form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 25px;
+}
+
+.room-code-input {
+  width: 100%;
+  height: 72px;
+  margin-top: 8px;
+  border: 1px solid var(--arena-border);
+  border-radius: 14px;
+  outline: none;
+  background: var(--arena-panel);
+  color: #ffb456;
+  font-size: 31px;
+  font-weight: 750;
+  letter-spacing: 6px;
+  text-align: center;
+}
+
+.room-code-input:focus {
+  border-color: #635be9;
+  box-shadow: 0 0 0 3px rgb(99 91 233 / 18%);
+}
+
+.room-qr-card {
+  display: grid;
+  justify-items: center;
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px solid var(--arena-border);
+  border-radius: 16px;
+  background: var(--arena-panel);
+}
+
+.room-qr-card img {
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.room-qr-loading {
+  display: grid;
+  width: 220px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 8px;
+  background: #fff;
+  color: #10132f;
+  font-size: 13px;
+}
+
+.room-qr-card strong {
+  margin-top: 10px;
+  color: #ffb456;
+  font-size: 25px;
+  letter-spacing: 4px;
+}
+
+.room-qr-card span {
+  margin-top: 2px;
+  color: #b6bad3;
+  font-size: 11px;
+}
+
+.room-qr-card button {
+  min-height: 38px;
+  margin-top: 10px;
+  padding-inline: 14px;
+  border: 1px solid #635be9;
+  border-radius: 10px;
+  background: transparent;
+  color: #e8eaff;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.join-feedback {
+  margin: 10px 0 0;
+  color: #ffb456;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .enter-arena-button {
   min-height: 52px;
   margin-top: auto;
@@ -732,6 +822,271 @@
 
 .enter-arena-button:hover {
   background: #ff8125;
+}
+
+.leaderboard-page {
+  width: min(100%, 430px);
+  min-height: 100svh;
+  margin-inline: auto;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  background: #f5f7fb;
+  color: #263248;
+}
+
+.leaderboard-content {
+  max-width: 390px;
+  margin-inline: auto;
+  padding: 28px 16px 24px;
+}
+
+.leaderboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.leaderboard-header h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.leaderboard-header span {
+  color: #7b879d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.leaderboard-category,
+.leaderboard-period {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 18px;
+  padding: 5px;
+  border-radius: 12px;
+  background: #e9edf5;
+}
+
+.leaderboard-period {
+  margin-top: 8px;
+}
+
+.leaderboard-category button,
+.leaderboard-period button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #7b879d;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.leaderboard-category button.is-selected,
+.leaderboard-period button.is-selected {
+  background: #fff;
+  color: #4775e8;
+  box-shadow: 0 2px 8px rgb(38 50 72 / 8%);
+}
+
+.leaderboard-podium {
+  display: grid;
+  height: 230px;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.podium-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.podium-avatar {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgb(38 50 72 / 12%);
+  color: #263248;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.podium-avatar--orange {
+  background: #ffc79b;
+}
+
+.podium-avatar--mint {
+  background: #91ded1;
+}
+
+.podium-avatar--lavender {
+  background: #c9c3f5;
+}
+
+.podium-avatar.is-current-user {
+  outline: 3px solid #4775e8;
+  outline-offset: 3px;
+}
+
+.podium-name {
+  width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.podium-points {
+  margin-top: 3px;
+  color: #8a96a9;
+  font-size: 9px;
+}
+
+.podium-step {
+  display: grid;
+  width: 100%;
+  place-items: center;
+  margin-top: 7px;
+  border-radius: 12px 12px 0 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.podium-step--1 {
+  height: 92px;
+  background: #4775e8;
+}
+
+.podium-step--2 {
+  height: 72px;
+  background: #ff9c54;
+}
+
+.podium-step--3 {
+  height: 58px;
+  background: #30c4b0;
+}
+
+.podium-item--1 {
+  order: 2;
+}
+
+.podium-item--2 {
+  order: 1;
+}
+
+.podium-item--3 {
+  order: 3;
+}
+
+.leaderboard-list {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.leaderboard-row {
+  display: grid;
+  min-height: 58px;
+  grid-template-columns: 26px 38px 1fr 42px 54px;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid #edf0f5;
+  border-radius: 12px;
+  background: #fff;
+  list-style: none;
+}
+
+.row-rank {
+  color: #7b879d;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.row-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf1f8;
+  color: #69778e;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.row-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-change {
+  color: #7b879d;
+  font-size: 10px;
+  text-align: center;
+}
+
+.row-change.is-up {
+  color: #29ad9b;
+}
+
+.row-change.is-down {
+  color: #e67d7d;
+}
+
+.row-points {
+  color: #4775e8;
+  font-size: 12px;
+  text-align: right;
+}
+
+.leaderboard-summary {
+  display: grid;
+  grid-template-columns: 50px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #cad4f7;
+  border-radius: 12px;
+  background: #edf2ff;
+}
+
+.leaderboard-summary > strong:first-child {
+  color: #4775e8;
+  font-size: 16px;
+}
+
+.leaderboard-summary span {
+  color: #69778e;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.summary-points {
+  color: #263248;
+  font-size: 13px;
 }
 
 .quiz-screen {

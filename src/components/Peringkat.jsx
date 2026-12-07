@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './Icons'
 
 const leaderboardData = {
   siswa: {
@@ -90,7 +91,7 @@ function PodiumItem({ entry, rank }) {
   )
 }
 
-export default function Peringkat({ hidden }) {
+export default function Peringkat({ hidden, onNavigate }) {
   const [category, setCategory] = useState('siswa')
   const [period, setPeriod] = useState('minggu ini')
   const leaderboard = leaderboardData[category][period]
@@ -103,69 +104,90 @@ export default function Peringkat({ hidden }) {
 
   return (
     <main className="leaderboard-page" hidden={hidden} aria-labelledby="leaderboard-title">
-      <header className="leaderboard-header">
-        <h1 id="leaderboard-title">Peringkat</h1>
-        <span>XI IPA 2</span>
-      </header>
+      <div className="leaderboard-content">
+        <header className="leaderboard-header">
+          <h1 id="leaderboard-title">Peringkat</h1>
+          <span>XI IPA 2</span>
+        </header>
 
-      <div className="leaderboard-category" role="group" aria-label="Pilih jenis peringkat">
-        {['siswa', 'tim'].map((option) => (
-          <button
-            className={category === option ? 'is-selected' : ''}
-            key={option}
-            type="button"
-            aria-pressed={category === option}
-            onClick={() => setCategory(option)}
-          >
-            {option === 'siswa' ? 'Siswa' : 'Tim'}
-          </button>
-        ))}
+        <div className="leaderboard-category" role="group" aria-label="Pilih jenis peringkat">
+          {['siswa', 'tim'].map((option) => (
+            <button
+              className={category === option ? 'is-selected' : ''}
+              key={option}
+              type="button"
+              aria-pressed={category === option}
+              onClick={() => setCategory(option)}
+            >
+              {option === 'siswa' ? 'Siswa' : 'Tim'}
+            </button>
+          ))}
+        </div>
+
+        <div className="leaderboard-period" role="group" aria-label="Pilih periode peringkat">
+          {['minggu ini', 'bulan ini'].map((option) => (
+            <button
+              className={period === option ? 'is-selected' : ''}
+              key={option}
+              type="button"
+              aria-pressed={period === option}
+              onClick={() => setPeriod(option)}
+            >
+              {option === 'minggu ini' ? 'Minggu ini' : 'Bulan ini'}
+            </button>
+          ))}
+        </div>
+
+        <section className="leaderboard-podium" aria-label="Tiga peringkat teratas">
+          {podium.map(({ entry, rank }) => (
+            <PodiumItem entry={entry} key={rank} rank={rank} />
+          ))}
+        </section>
+
+        <ol className="leaderboard-list" start={4} aria-label="Peringkat berikutnya">
+          {leaderboard.rows.map((entry, index) => (
+            <li className="leaderboard-row" key={entry.name}>
+              <span className="row-rank">{index + 4}</span>
+              <span className="row-avatar" aria-hidden="true">{entry.initials}</span>
+              <strong className="row-name">{entry.name}</strong>
+              <span className={`row-change ${entry.change.startsWith('▲') ? 'is-up' : entry.change.startsWith('▼') ? 'is-down' : ''}`}>
+                {entry.change}
+              </span>
+              <strong className="row-points">{formatPoints(entry.points)}</strong>
+            </li>
+          ))}
+        </ol>
+
+        <aside className="leaderboard-summary" aria-live="polite">
+          <strong>#{leaderboard.currentRank}</strong>
+          <span>
+            {category === 'siswa' ? 'Kamu' : leaderboard.currentName}
+            {pointsToFirst > 0
+              ? ` · ${formatPoints(pointsToFirst)} poin lagi untuk naik ke #1`
+              : ' · Kamu di peringkat #1!'}
+          </span>
+          <strong className="summary-points">{formatPoints(leaderboard.currentPoints)}</strong>
+        </aside>
       </div>
 
-      <div className="leaderboard-period" role="group" aria-label="Pilih periode peringkat">
-        {['minggu ini', 'bulan ini'].map((option) => (
-          <button
-            className={period === option ? 'is-selected' : ''}
-            key={option}
-            type="button"
-            aria-pressed={period === option}
-            onClick={() => setPeriod(option)}
-          >
-            {option === 'minggu ini' ? 'Minggu ini' : 'Bulan ini'}
-          </button>
-        ))}
-      </div>
-
-      <section className="leaderboard-podium" aria-label="Tiga peringkat teratas">
-        {podium.map(({ entry, rank }) => (
-          <PodiumItem entry={entry} key={rank} rank={rank} />
-        ))}
-      </section>
-
-      <ol className="leaderboard-list" start={4} aria-label="Peringkat berikutnya">
-        {leaderboard.rows.map((entry, index) => (
-          <li className="leaderboard-row" key={entry.name}>
-            <span className="row-rank">{index + 4}</span>
-            <span className="row-avatar" aria-hidden="true">{entry.initials}</span>
-            <strong className="row-name">{entry.name}</strong>
-            <span className={`row-change ${entry.change.startsWith('▲') ? 'is-up' : entry.change.startsWith('▼') ? 'is-down' : ''}`}>
-              {entry.change}
-            </span>
-            <strong className="row-points">{formatPoints(entry.points)}</strong>
-          </li>
-        ))}
-      </ol>
-
-      <aside className="leaderboard-summary" aria-live="polite">
-        <strong>#{leaderboard.currentRank}</strong>
-        <span>
-          {category === 'siswa' ? 'Kamu' : leaderboard.currentName}
-          {pointsToFirst > 0
-            ? ` · ${formatPoints(pointsToFirst)} poin lagi untuk naik ke #1`
-            : ' · Kamu di peringkat #1!'}
-        </span>
-        <strong className="summary-points">{formatPoints(leaderboard.currentPoints)}</strong>
-      </aside>
+      <nav className="bottom-navigation" aria-label="Navigasi utama">
+        <a className="nav-item" href="#beranda" onClick={(event) => { event.preventDefault(); onNavigate('home') }}>
+          <Icon name="home" size={21} />
+          <span>Beranda</span>
+        </a>
+        <a className="nav-item" href="#latihan" onClick={(event) => { event.preventDefault(); onNavigate('lessons') }}>
+          <Icon name="book" size={21} />
+          <span>Latihan</span>
+        </a>
+        <a className="nav-item is-active" href="#peringkat" aria-current="page">
+          <Icon name="trophy" size={21} />
+          <span>Peringkat</span>
+        </a>
+        <a className="nav-item" href="#profil" onClick={(event) => { event.preventDefault(); onNavigate('home') }}>
+          <Icon name="user" size={21} />
+          <span>Profil</span>
+        </a>
+      </nav>
     </main>
   )
 }
