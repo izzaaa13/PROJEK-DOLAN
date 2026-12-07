@@ -150,7 +150,14 @@ export default function Dashboard({ onJoin, onNavigate, onViewResult }) {
           <Icon name="book" size={21} />
           <span>Latihan</span>
         </a>
-        <a className="nav-item" href="#peringkat">
+        <a
+          className="nav-item"
+          href="#peringkat"
+          onClick={(event) => {
+            event.preventDefault()
+            onNavigate('ranking')
+          }}
+        >
           <Icon name="trophy" size={21} />
           <span>Peringkat</span>
         </a>

@@ -1,10 +1,52 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from './Icons'
 
+function createRoomCode() {
+  const digits = String(Math.floor(100000 + Math.random() * 900000))
+  return `${digits.slice(0, 3)} ${digits.slice(3)}`
+}
+
 export default function MasukArena({ onBack, onEnter }) {
-  const [roomCode, setRoomCode] = useState('')
+  const [roomCode, setRoomCode] = useState(createRoomCode)
   const [nickname, setNickname] = useState('')
   const [feedback, setFeedback] = useState('')
+  const [qrDataUrl, setQrDataUrl] = useState('')
+
+  useEffect(() => {
+    let isActive = true
+
+    async function generateQrCode() {
+      const digits = roomCode.replace(/\s/g, '')
+      const url = new URL(window.location.href)
+      url.search = ''
+      url.hash = ''
+      url.searchParams.set('room', digits)
+
+      const { default: QRCode } = await import('qrcode')
+      const dataUrl = await QRCode.toDataURL(url.toString(), {
+        width: 220,
+        margin: 2,
+        color: {
+          dark: '#10132f',
+          light: '#ffffff',
+        },
+      })
+
+      if (isActive) {
+        setQrDataUrl(dataUrl)
+      }
+    }
+
+    generateQrCode().catch(() => {
+      if (isActive) {
+        setFeedback('QR code tidak dapat dibuat.')
+      }
+    })
+
+    return () => {
+      isActive = false
+    }
+  }, [roomCode])
 
   function handleRoomCodeChange(event) {
     const digits = event.target.value.replace(/\D/g, '').slice(0, 6)
@@ -28,6 +70,11 @@ export default function MasukArena({ onBack, onEnter }) {
     onEnter(nickname.trim())
   }
 
+  function createNewRoomCode() {
+    setRoomCode(createRoomCode())
+    setFeedback('')
+  }
+
   return (
     <main className="join-screen">
       <div className="join-layout">
@@ -43,10 +90,23 @@ export default function MasukArena({ onBack, onEnter }) {
           </div>
           <h1 id="arena-title">ASALink Arena</h1>
           <p className="arena-description">
-            Masukkan kode yang tampil di smartboard kelas.
+            QR room dibuat otomatis untuk arena kelas ini.
           </p>
 
           <form className="room-form" onSubmit={handleSubmit} noValidate>
+            <section className="room-qr-card" aria-label={`QR code room ${roomCode}`}>
+              {qrDataUrl ? (
+                <img src={qrDataUrl} alt={`QR code untuk room ${roomCode}`} />
+              ) : (
+                <div className="room-qr-loading">Membuat QR...</div>
+              )}
+              <strong>{roomCode}</strong>
+              <span>Kode room</span>
+              <button type="button" onClick={createNewRoomCode}>
+                Buat QR baru
+              </button>
+            </section>
+
             <label className="field-label" htmlFor="room-code">
               Kode room
             </label>
@@ -78,15 +138,6 @@ export default function MasukArena({ onBack, onEnter }) {
                 setFeedback('')
               }}
             />
-
-            <button
-              className="qr-scan-button"
-              type="button"
-              onClick={() => setFeedback('Pemindai QR belum tersedia. Masukkan kode secara manual.')}
-            >
-              <Icon name="qr" size={20} />
-              Pindai QR di smartboard
-            </button>
 
             {feedback && (
               <p className="join-feedback" role="status">
