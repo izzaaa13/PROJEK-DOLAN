@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import Dashboard from './components/Dashboard'
+import Latihan from './components/Latihan'
 import MasukArena from './components/MasukArena'
 import SplashScreen from './components/SplashScreen'
+import { latihanList } from './latihanData'
 
-function QuizScreen({ nickname, onCorrect }) {
+function QuizScreen({ nickname, onCorrect, lesson }) {
   const [seconds, setSeconds] = useState(12)
   const [selectedAnswer, setSelectedAnswer] = useState('')
-  const answers = [
-    { letter: 'A', value: '100' },
-    { letter: 'B', value: '110' },
-    { letter: 'C', value: '120' },
-    { letter: 'D', value: '90' },
-  ]
+  const answers = lesson.answers
+  const questionNumber = lesson.status === 'Sedang' ? lesson.completedQuestions + 1 : 1
 
   useEffect(() => {
     if (selectedAnswer) {
@@ -34,18 +32,18 @@ function QuizScreen({ nickname, onCorrect }) {
   }, [selectedAnswer])
 
   const feedback = selectedAnswer
-    ? selectedAnswer === 'B'
+    ? selectedAnswer === lesson.correctAnswer
       ? 'Benar! Jawabanmu tepat.'
-      : 'Belum tepat. Jawaban yang benar: B · 110.'
+      : `Belum tepat. Jawaban yang benar: ${lesson.correctAnswer}.`
     : seconds === 0
-      ? 'Waktu habis. Jawaban yang benar: B · 110.'
+    ? `Waktu habis. Jawaban yang benar: ${lesson.correctAnswer}.`
       : 'Ketuk satu jawaban. Jawaban tercepat yang benar dapat poin lebih besar.'
 
   return (
     <main className="quiz-screen">
       <section className="quiz-content" aria-labelledby="question-title">
         <header className="quiz-header">
-          <span>Soal 3 / 10</span>
+          <span>Soal {questionNumber} / {lesson.totalQuestions}</span>
           <span>{nickname} · 820 poin</span>
         </header>
 
@@ -54,16 +52,14 @@ function QuizScreen({ nickname, onCorrect }) {
           role="progressbar"
           aria-label="Progres kuis"
           aria-valuemin="0"
-          aria-valuemax="10"
-          aria-valuenow="3"
+          aria-valuemax={lesson.totalQuestions}
+          aria-valuenow={questionNumber}
         >
-          <span />
+          <span style={{ width: `${(questionNumber / lesson.totalQuestions) * 100}%` }} />
         </div>
 
         <section className="question-card">
-          <h1 id="question-title">
-            Jumlah 10 suku pertama deret 2 + 4 + 6 + ... adalah?
-          </h1>
+          <h1 id="question-title">{lesson.question}</h1>
           <p>
             Lihat juga di smartboard · sisa <strong>{seconds}</strong> detik
           </p>
@@ -81,7 +77,7 @@ function QuizScreen({ nickname, onCorrect }) {
               disabled={Boolean(selectedAnswer) || seconds === 0}
               onClick={() => {
                 setSelectedAnswer(answer.letter)
-                if (answer.letter === 'B') {
+                if (answer.letter === lesson.correctAnswer) {
                   onCorrect(Math.max(1, 12 - seconds))
                 }
               }}
@@ -94,8 +90,8 @@ function QuizScreen({ nickname, onCorrect }) {
 
         <p
           className={`quiz-instruction${
-            selectedAnswer === 'B' ? ' is-correct' : ''
-          }${selectedAnswer && selectedAnswer !== 'B' ? ' is-incorrect' : ''}`}
+            selectedAnswer === lesson.correctAnswer ? ' is-correct' : ''
+          }${selectedAnswer && selectedAnswer !== lesson.correctAnswer ? ' is-incorrect' : ''}`}
           role="status"
         >
           {feedback}
@@ -105,11 +101,13 @@ function QuizScreen({ nickname, onCorrect }) {
   )
 }
 
-function QuizResultScreen({ answerTime, onBackToQuestion }) {
+function QuizResultScreen({ answerTime, lesson, onBackToQuestion }) {
   return (
     <main className="quiz-result-screen">
       <section className="quiz-result-content" aria-labelledby="result-title">
-        <p className="result-question-count">Soal 3 / 10</p>
+        <p className="result-question-count">
+          Soal {lesson.status === 'Sedang' ? lesson.completedQuestions + 1 : 1} / {lesson.totalQuestions}
+        </p>
 
         <section className="correct-result">
           <svg
@@ -143,7 +141,7 @@ function QuizResultScreen({ answerTime, onBackToQuestion }) {
 
         <section className="explanation-card">
           <h2>Pembahasan</h2>
-          <p>S₁₀ = 10/2 × (2 × 2 + 9 × 2) = 5 × 22 = 110</p>
+          <p>{lesson.explanation}</p>
         </section>
 
         <footer className="result-footer">
@@ -163,6 +161,7 @@ function App() {
   const [currentScreen, setCurrentScreen] = useState('home')
   const [playerName, setPlayerName] = useState('Rara')
   const [answerTime, setAnswerTime] = useState(6)
+  const [activeLesson, setActiveLesson] = useState(latihanList[0])
 
   useEffect(() => {
     const duration = 2800
@@ -184,12 +183,25 @@ function App() {
     return <SplashScreen progress={progress} />
   }
 
+  if (currentScreen === 'lessons') {
+    return (
+      <Latihan
+        onNavigate={setCurrentScreen}
+        onStart={(lesson) => {
+          setActiveLesson(lesson)
+          setCurrentScreen('quiz')
+        }}
+      />
+    )
+  }
+
   if (currentScreen === 'join') {
     return (
       <MasukArena
         onBack={() => setCurrentScreen('home')}
         onEnter={(nickname) => {
           setPlayerName(nickname)
+          setActiveLesson(latihanList[0])
           setCurrentScreen('quiz')
         }}
       />
@@ -200,6 +212,7 @@ function App() {
     return (
       <QuizScreen
         nickname={playerName}
+        lesson={activeLesson}
         onCorrect={(timeTaken) => {
           setAnswerTime(timeTaken)
           setCurrentScreen('result')
@@ -212,12 +225,18 @@ function App() {
     return (
       <QuizResultScreen
         answerTime={answerTime}
+        lesson={activeLesson}
         onBackToQuestion={() => setCurrentScreen('quiz')}
       />
     )
   }
 
-  return <Dashboard onJoin={() => setCurrentScreen('join')} />
+  return (
+    <Dashboard
+      onJoin={() => setCurrentScreen('join')}
+      onNavigate={setCurrentScreen}
+    />
+  )
 }
 
 export default App
