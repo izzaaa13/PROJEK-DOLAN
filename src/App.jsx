@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+<<<<<<< HEAD
 
 function Icon({ name, size = 20 }) {
   const sharedProps = {
@@ -335,6 +336,11 @@ function ArenaEntryScreen({ onBack, onEnter }) {
     </main>
   )
 }
+=======
+import Dashboard from './components/Dashboard'
+import MasukArena from './components/MasukArena'
+import SplashScreen from './components/SplashScreen'
+>>>>>>> 1aca207378c21af1a9a1354cdb99c4c99d1dd87a
 
 function QuizScreen({ nickname, onCorrect }) {
   const [seconds, setSeconds] = useState(12)
@@ -517,6 +523,7 @@ function App() {
   }
 
   if (currentScreen === 'join') {
+<<<<<<< HEAD
     return (
       <ArenaEntryScreen
         onBack={() => setCurrentScreen('home')}
@@ -547,6 +554,9 @@ function App() {
         onBackToQuestion={() => setCurrentScreen('quiz')}
       />
     )
+=======
+    return <MasukArena onBack={() => setCurrentScreen('home')} />
+>>>>>>> 1aca207378c21af1a9a1354cdb99c4c99d1dd87a
   }
 
   return <Dashboard onJoin={() => setCurrentScreen('join')} />
