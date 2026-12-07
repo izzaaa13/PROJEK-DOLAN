@@ -15,7 +15,7 @@ function StatCard({ title, value, note, progress, color }) {
   )
 }
 
-function LessonCard({ badge, title, detail, color }) {
+function LessonCard({ badge, title, detail, color, buttonLabel = 'Main', onClick }) {
   return (
     <article className="lesson-card">
       <span className={`lesson-badge ${color}`}>{badge}</span>
@@ -23,14 +23,14 @@ function LessonCard({ badge, title, detail, color }) {
         <h3>{title}</h3>
         <p>{detail}</p>
       </div>
-      <button className="play-button" type="button">
-        Main
+      <button className="play-button" type="button" onClick={onClick}>
+        {buttonLabel}
       </button>
     </article>
   )
 }
 
-export default function Dashboard({ onJoin }) {
+export default function Dashboard({ onJoin, onViewResult }) {
   return (
     <main className="dashboard" id="beranda">
       <div className="dashboard-content">
@@ -113,6 +113,8 @@ export default function Dashboard({ onJoin }) {
               title="Barisan dan deret"
               detail="Matematika · 10 soal · lanjutkan 6/10"
               color="lesson-badge--orange"
+              buttonLabel="Lihat hasil"
+              onClick={onViewResult}
             />
             <LessonCard
               badge="Bab 2"
