@@ -1,24 +1,7 @@
--- Skema database DOLAN, sesuai ERD-DOLAN.drawio.
--- Jalankan: mysql -u root -p < database/schema.sql
--- Perhatian: menjalankan ulang file ini MENGHAPUS semua tabel dan datanya.
+-- Skema database DOLAN. Jalankan dari api/ dengan: npm run migrate
+-- Migrasi hanya berjalan pada database kosong dan tidak menghapus data.
 
-CREATE DATABASE IF NOT EXISTS dolan CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE dolan;
-
-DROP TABLE IF EXISTS jawaban;
-DROP TABLE IF EXISTS latihan;
-DROP TABLE IF EXISTS petak_sawah;
-DROP TABLE IF EXISTS peserta_sesi;
-DROP TABLE IF EXISTS sesi;
-DROP TABLE IF EXISTS opsi;
-DROP TABLE IF EXISTS soal;
-DROP TABLE IF EXISTS kuis;
-DROP TABLE IF EXISTS siswa;
-DROP TABLE IF EXISTS kelas;
-DROP TABLE IF EXISTS smartboard;
-DROP TABLE IF EXISTS guru;
-
-CREATE TABLE guru (
+CREATE TABLE IF NOT EXISTS guru (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(100) NOT NULL,
   email VARCHAR(120) NOT NULL UNIQUE,
@@ -28,7 +11,7 @@ CREATE TABLE guru (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE smartboard (
+CREATE TABLE IF NOT EXISTS smartboard (
   id INT AUTO_INCREMENT PRIMARY KEY,
   guru_id INT NOT NULL,
   nama VARCHAR(80) NOT NULL,
@@ -37,7 +20,7 @@ CREATE TABLE smartboard (
   FOREIGN KEY (guru_id) REFERENCES guru(id) ON DELETE CASCADE
 );
 
-CREATE TABLE kelas (
+CREATE TABLE IF NOT EXISTS kelas (
   id INT AUTO_INCREMENT PRIMARY KEY,
   guru_id INT NOT NULL,
   nama VARCHAR(40) NOT NULL,
@@ -46,7 +29,7 @@ CREATE TABLE kelas (
   FOREIGN KEY (guru_id) REFERENCES guru(id) ON DELETE CASCADE
 );
 
-CREATE TABLE siswa (
+CREATE TABLE IF NOT EXISTS siswa (
   id INT AUTO_INCREMENT PRIMARY KEY,
   kelas_id INT NOT NULL,
   nama VARCHAR(100) NOT NULL,
@@ -57,7 +40,7 @@ CREATE TABLE siswa (
   FOREIGN KEY (kelas_id) REFERENCES kelas(id) ON DELETE CASCADE
 );
 
-CREATE TABLE kuis (
+CREATE TABLE IF NOT EXISTS kuis (
   id INT AUTO_INCREMENT PRIMARY KEY,
   guru_id INT NOT NULL,
   judul VARCHAR(150) NOT NULL,
@@ -69,7 +52,7 @@ CREATE TABLE kuis (
   FOREIGN KEY (guru_id) REFERENCES guru(id) ON DELETE CASCADE
 );
 
-CREATE TABLE soal (
+CREATE TABLE IF NOT EXISTS soal (
   id INT AUTO_INCREMENT PRIMARY KEY,
   kuis_id INT NOT NULL,
   tipe ENUM('pilihan_ganda','benar_salah','isian') NOT NULL,
@@ -82,7 +65,7 @@ CREATE TABLE soal (
   FOREIGN KEY (kuis_id) REFERENCES kuis(id) ON DELETE CASCADE
 );
 
-CREATE TABLE opsi (
+CREATE TABLE IF NOT EXISTS opsi (
   id INT AUTO_INCREMENT PRIMARY KEY,
   soal_id INT NOT NULL,
   huruf CHAR(1) NOT NULL,
@@ -92,7 +75,7 @@ CREATE TABLE opsi (
 );
 
 -- jumlah_soal adalah tambahan dari ERD awal: guru memilih jumlah soal saat membuat sesi.
-CREATE TABLE sesi (
+CREATE TABLE IF NOT EXISTS sesi (
   id INT AUTO_INCREMENT PRIMARY KEY,
   guru_id INT NOT NULL,
   kuis_id INT NOT NULL,
@@ -111,7 +94,7 @@ CREATE TABLE sesi (
   FOREIGN KEY (kelas_id) REFERENCES kelas(id)
 );
 
-CREATE TABLE peserta_sesi (
+CREATE TABLE IF NOT EXISTS peserta_sesi (
   id INT AUTO_INCREMENT PRIMARY KEY,
   sesi_id INT NOT NULL,
   siswa_id INT NOT NULL,
@@ -123,7 +106,7 @@ CREATE TABLE peserta_sesi (
   FOREIGN KEY (siswa_id) REFERENCES siswa(id) ON DELETE CASCADE
 );
 
-CREATE TABLE petak_sawah (
+CREATE TABLE IF NOT EXISTS petak_sawah (
   id INT AUTO_INCREMENT PRIMARY KEY,
   sesi_id INT NOT NULL,
   baris TINYINT NOT NULL,
@@ -134,7 +117,7 @@ CREATE TABLE petak_sawah (
   FOREIGN KEY (sesi_id) REFERENCES sesi(id) ON DELETE CASCADE
 );
 
-CREATE TABLE latihan (
+CREATE TABLE IF NOT EXISTS latihan (
   id INT AUTO_INCREMENT PRIMARY KEY,
   siswa_id INT NOT NULL,
   kuis_id INT NOT NULL,
@@ -146,7 +129,7 @@ CREATE TABLE latihan (
 );
 
 -- Satu jawaban berasal dari sesi ATAU latihan, tidak keduanya (lihat CHECK di bawah).
-CREATE TABLE jawaban (
+CREATE TABLE IF NOT EXISTS jawaban (
   id INT AUTO_INCREMENT PRIMARY KEY,
   siswa_id INT NOT NULL,
   soal_id INT NOT NULL,

@@ -12,17 +12,15 @@ Repositori ini berisi **API** (`api/`) dan **web** (`web/`: dashboard guru `/gur
 Butuh Node.js 20+ dan MySQL 8 / MariaDB (XAMPP).
 
 ```bash
-# 1. Database (MENGHAPUS tabel dolan yang sudah ada)
+# 1. API dan database (membuat database baru bernama dolan_app)
 cd api
-mysql -u root -p < database/schema.sql
-
-# 2. API
-cp .env.example .env        # isi DB_USER, DB_PASS, DB_PORT, JWT_SECRET
+cp .env.example .env        # sesuaikan DB_USER, DB_PASS, DB_PORT, JWT_SECRET
 npm install
+npm run migrate             # tidak mengubah database dolan lama
 npm run seed                # isi ulang data contoh
 npm run dev                 # http://localhost:3000/api/health → "database": "ok"
 
-# 3. Web (terminal lain)
+# 2. Web (terminal lain)
 cd ../web
 cp .env.example .env        # VITE_API_URL=http://localhost:3000
 npm install
