@@ -7,7 +7,7 @@ export const pool = mysql.createPool({
   port: Number(process.env.DB_PORT || 3306),
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASS || '',
-  database: process.env.DB_NAME || 'dolan',
+  database: process.env.DB_NAME || 'dolan_app',
   waitForConnections: true,
   connectionLimit: 10,
   // DATETIME dikembalikan apa adanya ("2026-12-15 07:30:00") agar tidak bergeser zona waktu.
