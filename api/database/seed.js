@@ -2,6 +2,7 @@
 // Semua data lama di tabel DIHAPUS lalu diisi ulang. Skema harus sudah dibuat (schema.sql).
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
+import process from 'node:process';
 import { pool } from '../src/config/db.js';
 import { hitungPoin } from '../src/utils/poin.js';
 
