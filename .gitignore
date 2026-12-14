@@ -1,3 +1,14 @@
+<<<<<<< HEAD
+node_modules/
+dist/
+.env
+.DS_Store
+*.log
+
+# Dokumen PRD tidak ikut di-commit
+docs/PRD-DOLAN-WEB.md
+docs/CLAUDE.md
+=======
 # Logs
 logs
 *.log
@@ -22,3 +33,4 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+>>>>>>> 72846e00c9dd76c750adb395f29f1b721d4d0fa7
