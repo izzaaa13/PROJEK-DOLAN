@@ -87,7 +87,8 @@ export async function gabungSesi(req, res) {
   if (sesi.status === 'selesai') return gagal(res, 'Sesi sudah selesai', 409);
 
   const peserta = await Mobile.gabungSesi(sesi.id, siswa.id, siswa.tim);
-  const { kelasId, ...dataSesi } = sesi;
+  const dataSesi = { ...sesi };
+  delete dataSesi.kelasId;
   return ok(res, { sesi: dataSesi, peserta }, 'Berhasil bergabung ke sesi');
 }
 

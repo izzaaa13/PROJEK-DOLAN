@@ -39,7 +39,7 @@ export default function PanelSoal({ soal }) {
           <div className="redup">Soal {indeks + 1} dari {soal.length} · {sekarang.bloom}</div>
         </div>
         <span className="spasi" />
-        <Hitungmundur detik={sekarang.durasiDetik} kunci={sekarang.id} berhenti={tampilJawaban} onHabis={bukaJawaban} />
+        <Hitungmundur key={sekarang.id} detik={sekarang.durasiDetik} berhenti={tampilJawaban} onHabis={bukaJawaban} />
       </div>
 
       <div className="teks-soal">{sekarang.teks}</div>

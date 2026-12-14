@@ -1,36 +1,17 @@
-<<<<<<< HEAD
 node_modules/
 dist/
+dist-ssr/
+web/dist/
 .env
+api/.env
+web/.env
 .DS_Store
 *.log
+
+.vscode/
+.idea/
+dolan-dosen/
 
 # Dokumen PRD tidak ikut di-commit
 docs/PRD-DOLAN-WEB.md
 docs/CLAUDE.md
-=======
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
->>>>>>> 72846e00c9dd76c750adb395f29f1b721d4d0fa7

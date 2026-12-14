@@ -52,7 +52,8 @@ async function validasiSesi(data, guruId) {
 }
 
 function tanpaGuruId(sesi) {
-  const { guruId, ...sisa } = sesi;
+  const sisa = { ...sesi };
+  delete sisa.guruId;
   return sisa;
 }
 

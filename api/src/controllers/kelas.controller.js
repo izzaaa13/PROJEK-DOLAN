@@ -15,7 +15,8 @@ function validasiKelas(body) {
 }
 
 function tanpaGuruId(data) {
-  const { guruId, ...sisa } = data;
+  const sisa = { ...data };
+  delete sisa.guruId;
   return sisa;
 }
 
