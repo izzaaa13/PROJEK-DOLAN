@@ -126,14 +126,167 @@ export async function cariSesiByKode(kodeRoom) {
 export async function gabungSesi(sesiId, siswaId, tim) {
   await pool.query(
     `INSERT INTO peserta_sesi (sesi_id, siswa_id, tim) VALUES (?, ?, ?)
-     ON DUPLICATE KEY UPDATE sesi_id = sesi_id`,
-    [sesiId, siswaId, tim]
+     ON DUPLICATE KEY UPDATE tim = ?`,
+    [sesiId, siswaId, tim, tim]
   );
   const [baris] = await pool.query(
     'SELECT tim, poin FROM peserta_sesi WHERE sesi_id = ? AND siswa_id = ?',
     [sesiId, siswaId]
   );
   return { tim: baris[0].tim, poin: baris[0].poin };
+}
+
+export async function ambilPesertaSesi(sesiId, siswaId) {
+  const [baris] = await pool.query(
+    'SELECT tim, poin FROM peserta_sesi WHERE sesi_id = ? AND siswa_id = ?',
+    [sesiId, siswaId]
+  );
+  if (baris.length === 0) return null;
+  return { tim: baris[0].tim, poin: baris[0].poin };
+}
+
+export async function siswaPesertaSesi(sesiId, siswaId) {
+  const [baris] = await pool.query(
+    'SELECT siswa_id FROM peserta_sesi WHERE sesi_id = ? AND siswa_id = ?',
+    [sesiId, siswaId]
+  );
+  return baris.length > 0;
+}
+
+export async function hasilSesi(sesiId, siswaId, template, jumlahSoal) {
+  const [peserta] = await pool.query(
+    'SELECT tim, poin FROM peserta_sesi WHERE sesi_id = ? AND siswa_id = ?',
+    [sesiId, siswaId]
+  );
+  if (peserta.length === 0) return null;
+
+  const [rekap] = await pool.query(
+    `SELECT COUNT(*) AS dijawab,
+            COALESCE(SUM(benar = 1), 0) AS benar,
+            COALESCE(SUM(benar = 0), 0) AS salah
+       FROM (
+         SELECT soal_id, MAX(benar) AS benar
+           FROM jawaban
+          WHERE sesi_id = ? AND siswa_id = ?
+          GROUP BY soal_id
+       ) AS jawaban_per_soal`,
+    [sesiId, siswaId]
+  );
+  const jumlahBenar = Number(rekap[0].benar);
+  const jumlahSalah = Number(rekap[0].salah);
+  const jumlahDijawab = jumlahBenar + jumlahSalah;
+  const totalSoal = Math.max(Number(jumlahSoal) || 0, jumlahDijawab);
+
+  let jenis;
+  let peringkatSaya;
+  let daftar;
+  if (template === 'rebut_sawah') {
+    jenis = 'tim';
+    const [barisTim] = await pool.query(
+      `SELECT p.tim, COUNT(DISTINCT p.siswa_id) AS jumlah_siswa,
+              COUNT(DISTINCT ps.id) AS jumlah_sawah
+         FROM peserta_sesi p
+         LEFT JOIN petak_sawah ps ON ps.sesi_id = p.sesi_id AND ps.tim_pemilik = p.tim
+        WHERE p.sesi_id = ? AND p.tim IS NOT NULL
+        GROUP BY p.tim
+        ORDER BY jumlah_sawah DESC, p.tim`,
+      [sesiId]
+    );
+    let peringkat = 0;
+    let jumlahSawahSebelumnya = null;
+    daftar = barisTim.map((baris, indeks) => {
+      const jumlahSawah = Number(baris.jumlah_sawah);
+      if (jumlahSawah !== jumlahSawahSebelumnya) peringkat = indeks + 1;
+      jumlahSawahSebelumnya = jumlahSawah;
+      return {
+        peringkat,
+        tim: baris.tim,
+        jumlahSiswa: Number(baris.jumlah_siswa),
+        jumlahSawah,
+        saya: baris.tim === peserta[0].tim,
+      };
+    });
+    peringkatSaya = daftar.find((baris) => baris.tim === peserta[0].tim)?.peringkat ?? null;
+  } else {
+    jenis = 'siswa';
+    const [barisSiswa] = await pool.query(
+      `SELECT p.siswa_id, s.nama, p.tim, p.poin
+         FROM peserta_sesi p
+         JOIN siswa s ON s.id = p.siswa_id
+        WHERE p.sesi_id = ?
+        ORDER BY p.poin DESC, s.nama, p.siswa_id`,
+      [sesiId]
+    );
+    let peringkat = 0;
+    let poinSebelumnya = null;
+    daftar = barisSiswa.map((baris, indeks) => {
+      const poin = Number(baris.poin);
+      if (poin !== poinSebelumnya) peringkat = indeks + 1;
+      poinSebelumnya = poin;
+      return {
+        peringkat,
+        siswaId: baris.siswa_id,
+        nama: baris.nama,
+        tim: baris.tim,
+        poin,
+        saya: baris.siswa_id === siswaId,
+      };
+    });
+    peringkatSaya = daftar.find((baris) => baris.siswaId === siswaId)?.peringkat ?? null;
+  }
+
+  return {
+    jumlahSoal: totalSoal,
+    jumlahBenar,
+    jumlahSalah,
+    tidakTerjawab: Math.max(0, totalSoal - jumlahDijawab),
+    poin: Number(peserta[0].poin),
+    tim: peserta[0].tim,
+    peringkatSaya,
+    peringkat: { jenis, jumlahPeserta: daftar.length, daftar },
+  };
+}
+
+export async function sudahMenjawabSesi(sesiId, siswaId, soalId) {
+  const [baris] = await pool.query(
+    'SELECT id FROM jawaban WHERE sesi_id = ? AND siswa_id = ? AND soal_id = ?',
+    [sesiId, siswaId, soalId]
+  );
+  return baris.length > 0;
+}
+
+export async function simpanJawabanSesi({
+  sesiId, siswaId, soalId, opsiId, isian, benar, waktuMs, yakin, poin, rebutSawah,
+}) {
+  const koneksi = await pool.getConnection();
+  try {
+    await koneksi.beginTransaction();
+    const [peserta] = await koneksi.query(
+      'SELECT siswa_id, tim FROM peserta_sesi WHERE sesi_id = ? AND siswa_id = ? FOR UPDATE',
+      [sesiId, siswaId]
+    );
+    if (peserta.length === 0) throw new Error('Peserta sesi tidak ditemukan saat menyimpan jawaban.');
+    const tim = peserta[0].tim;
+    if (rebutSawah && !['A', 'B', 'C', 'D'].includes(tim)) {
+      throw new Error('Tim siswa belum ditetapkan untuk sesi Rebut Sawah.');
+    }
+    await koneksi.query(
+      `INSERT INTO jawaban (siswa_id, soal_id, opsi_id, sesi_id, latihan_id, isian, benar, waktu_ms, yakin)
+       VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
+      [siswaId, soalId, opsiId, sesiId, isian, benar, waktuMs, yakin]
+    );
+    await koneksi.query(
+      'UPDATE peserta_sesi SET poin = poin + ? WHERE sesi_id = ? AND siswa_id = ?',
+      [poin, sesiId, siswaId]
+    );
+    await koneksi.commit();
+    return { tim };
+  } catch (err) {
+    await koneksi.rollback();
+    throw err;
+  } finally {
+    koneksi.release();
+  }
 }
 
 // ---------- Latihan ----------
@@ -269,16 +422,18 @@ export async function selesaikanLatihan(latihanId, skor) {
 
 // ---------- Peringkat ----------
 
-// Semua jawaban siswa satu kelas dalam N hari terakhir. Poin dihitung di controller
-// dengan rumus yang sama seperti saat menjawab (utils/poin.js).
+// Semua jawaban siswa satu kelas dalam N hari terakhir (atau semua waktu bila hari === null).
+// Poin dihitung di controller dengan rumus yang sama seperti saat menjawab (utils/poin.js).
 export async function jawabanKelasSejak(kelasId, hari) {
+  const filterWaktu = hari === null ? '' : 'AND j.created_at >= NOW() - INTERVAL ? DAY';
+  const params = hari === null ? [kelasId] : [kelasId, hari];
   const [baris] = await pool.query(
     `SELECT j.siswa_id, j.benar, j.waktu_ms, so.durasi_detik
        FROM jawaban j
        JOIN siswa sw ON sw.id = j.siswa_id
        JOIN soal so ON so.id = j.soal_id
-      WHERE sw.kelas_id = ? AND j.created_at >= NOW() - INTERVAL ? DAY`,
-    [kelasId, hari]
+      WHERE sw.kelas_id = ? ${filterWaktu}`,
+    params
   );
   return baris.map((b) => ({
     siswaId: b.siswa_id,

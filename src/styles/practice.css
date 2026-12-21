@@ -411,15 +411,18 @@
 
 .practice-confidence-btn {
   min-height: 44px;
-  padding: 6px 4px;
+  padding: 8px 6px;
   border: 1.5px solid var(--practice-border);
   border-radius: 12px;
   background: var(--practice-surface);
   color: #364359;
   font-size: 12.5px;
   font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease,
@@ -889,10 +892,12 @@
   justify-content: center;
   gap: 6px;
   min-height: 48px;
-  padding: 0 12px;
+  padding: 10px 12px;
   border-radius: 14px;
   font-size: 13px;
   font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -922,15 +927,110 @@
   outline-offset: 2px;
 }
 
+.practice-empty-card {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 24px 18px;
+  border: 1px solid var(--practice-border);
+  border-radius: 20px;
+  background: var(--practice-surface);
+  text-align: center;
+}
+
+.practice-empty-card h2 {
+  margin: 0;
+  color: var(--practice-ink);
+  font-size: 18px;
+}
+
+.practice-empty-card p {
+  color: var(--practice-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.practice-inline-notice,
+.practice-inline-error {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.practice-inline-notice {
+  background: var(--practice-blue-soft);
+  color: #214cc5;
+}
+
+.practice-inline-error {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #f4c2c2;
+  background: var(--practice-coral-soft);
+  color: var(--practice-coral-ink);
+}
+
+.practice-inline-error button {
+  justify-self: start;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #e6a8a8;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--practice-coral-ink);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.practice-isian-box {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--practice-border);
+  border-radius: 16px;
+  background: var(--practice-surface);
+}
+
+.practice-isian-box label {
+  color: var(--practice-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.practice-isian-box input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--practice-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--practice-ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.practice-isian-box input:focus {
+  border-color: var(--practice-blue);
+  outline: 3px solid rgb(49 99 232 / 14%);
+}
+
+.practice-score-points {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.92;
+}
+
 @media (max-width: 340px) {
   .practice-shell {
     padding: 20px 14px max(20px, env(safe-area-inset-bottom));
   }
 
-  .practice-confidence-grid {
-    grid-template-columns: 1fr;
-  }
-
+  .practice-confidence-grid,
+  .practice-result-stats,
   .practice-result-footer {
     grid-template-columns: 1fr;
   }

@@ -27,7 +27,8 @@ export async function ubah(req, res) {
   }
 
   await Siswa.ubah(id, req.guru.id, nilai);
-  const { guruId, ...siswa } = await Siswa.cariById(id);
+  const siswa = { ...(await Siswa.cariById(id)) };
+  delete siswa.guruId;
   return ok(res, siswa, 'Data siswa tersimpan');
 }
 

@@ -9,6 +9,7 @@ router.post('/masuk', tangkap(mobile.masuk));
 
 router.get('/beranda', authSiswa, tangkap(mobile.beranda));
 router.post('/sesi/gabung', authSiswa, tangkap(mobile.gabungSesi));
+router.get('/sesi/:id/hasil', authSiswa, tangkap(mobile.hasilSesi));
 router.get('/latihan', authSiswa, tangkap(mobile.daftarLatihan));
 router.post('/latihan/:kuisId/mulai', authSiswa, tangkap(mobile.mulaiLatihan));
 router.post('/latihan/percobaan/:id/jawab', authSiswa, tangkap(mobile.jawabLatihan));

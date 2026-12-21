@@ -2,17 +2,35 @@ import { useCallback, useEffect, useState } from 'react';
 import Hitungmundur from './Hitungmundur.jsx';
 
 // Menampilkan soal sesi satu per satu di smartboard dengan navigasi manual.
-export default function PanelSoal({ soal }) {
+export default function PanelSoal({
+  soal,
+  sesiAktif = false,
+  bolehNavigasi = true,
+  soalDibukaId = null,
+  onSoalTampil,
+  onBukaJawaban,
+}) {
   const [indeks, setIndeks] = useState(0);
-  const [tampilJawaban, setTampilJawaban] = useState(false);
   const sekarang = soal[indeks];
+  const [soalLokalDibukaId, setSoalLokalDibukaId] = useState(null);
+  const tampilJawaban = Boolean(sekarang && (
+    soalDibukaId === sekarang.id || soalLokalDibukaId === sekarang.id
+  ));
 
   const pindah = useCallback((arah) => {
+    if (!bolehNavigasi) return;
     setIndeks((i) => Math.min(Math.max(i + arah, 0), soal.length - 1));
-    setTampilJawaban(false);
-  }, [soal.length]);
+  }, [bolehNavigasi, soal.length]);
 
-  const bukaJawaban = useCallback(() => setTampilJawaban(true), []);
+  const bukaJawaban = useCallback(() => {
+    if (tampilJawaban) return;
+    if (sekarang) setSoalLokalDibukaId(sekarang.id);
+    if (sesiAktif) onBukaJawaban?.();
+  }, [onBukaJawaban, sesiAktif, sekarang, tampilJawaban]);
+
+  useEffect(() => {
+    if (sekarang && sesiAktif) onSoalTampil?.(sekarang.id);
+  }, [sekarang?.id, sesiAktif, onSoalTampil]);
 
   // Pintasan keyboard: ← → untuk pindah soal, spasi untuk membuka jawaban.
   useEffect(() => {
@@ -21,12 +39,12 @@ export default function PanelSoal({ soal }) {
       if (e.key === 'ArrowLeft') pindah(-1);
       if (e.key === ' ') {
         e.preventDefault();
-        setTampilJawaban((t) => !t);
+        bukaJawaban();
       }
     }
     window.addEventListener('keydown', tekan);
     return () => window.removeEventListener('keydown', tekan);
-  }, [pindah]);
+  }, [bukaJawaban, pindah]);
 
   if (!sekarang) return <div className="kosong">Sesi ini belum punya soal.</div>;
 
@@ -39,7 +57,12 @@ export default function PanelSoal({ soal }) {
           <div className="redup">Soal {indeks + 1} dari {soal.length} · {sekarang.bloom}</div>
         </div>
         <span className="spasi" />
-        <Hitungmundur detik={sekarang.durasiDetik} kunci={sekarang.id} berhenti={tampilJawaban} onHabis={bukaJawaban} />
+        <Hitungmundur
+          key={sekarang.id}
+          detik={sekarang.durasiDetik}
+          berhenti={!sesiAktif || tampilJawaban}
+          onHabis={bukaJawaban}
+        />
       </div>
 
       <div className="teks-soal">{sekarang.teks}</div>
@@ -65,14 +88,19 @@ export default function PanelSoal({ soal }) {
       )}
 
       <div className="baris">
-        <button className="tombol besar" onClick={() => pindah(-1)} disabled={indeks === 0}>← Sebelumnya</button>
-        <button className="tombol besar" onClick={() => setTampilJawaban((t) => !t)}>
-          {tampilJawaban ? 'Sembunyikan jawaban' : 'Tampilkan jawaban'}
+        <button className="tombol besar" onClick={() => pindah(-1)} disabled={indeks === 0 || !bolehNavigasi}>← Sebelumnya</button>
+        <button className="tombol besar" onClick={bukaJawaban} disabled={tampilJawaban}>
+          {tampilJawaban ? 'Jawaban dibuka' : 'Tampilkan jawaban'}
         </button>
-        <button className="tombol besar primer" onClick={() => pindah(1)} disabled={indeks === soal.length - 1}>
+        <button className="tombol besar primer" onClick={() => pindah(1)} disabled={indeks === soal.length - 1 || !bolehNavigasi}>
           Berikutnya →
         </button>
       </div>
+      {!bolehNavigasi && (
+        <p className="redup kecil" role="status">
+          Proses perubahan sawah untuk setiap tim sebelum pindah soal.
+        </p>
+      )}
     </div>
   );
 }

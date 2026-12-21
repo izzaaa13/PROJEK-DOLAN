@@ -115,6 +115,38 @@ export async function ambilPetak(sesiId) {
   }));
 }
 
+export async function ubahPemilikPetak(sesiId, petakId, pemilikLama, pemilikBaru) {
+  const koneksi = await pool.getConnection();
+  try {
+    await koneksi.beginTransaction();
+    const [baris] = await koneksi.query(
+      'SELECT id, baris, kolom, tim_pemilik FROM petak_sawah WHERE sesi_id = ? AND id = ? FOR UPDATE',
+      [sesiId, petakId]
+    );
+    if (baris.length === 0 || baris[0].tim_pemilik !== pemilikLama) {
+      await koneksi.rollback();
+      return null;
+    }
+
+    await koneksi.query(
+      'UPDATE petak_sawah SET tim_pemilik = ? WHERE sesi_id = ? AND id = ?',
+      [pemilikBaru, sesiId, petakId]
+    );
+    await koneksi.commit();
+    return {
+      id: baris[0].id,
+      baris: baris[0].baris,
+      kolom: baris[0].kolom,
+      timPemilik: pemilikBaru,
+    };
+  } catch (err) {
+    await koneksi.rollback();
+    throw err;
+  } finally {
+    koneksi.release();
+  }
+}
+
 export async function ambilPeserta(sesiId) {
   const [baris] = await pool.query(
     `SELECT p.siswa_id, s.nama, p.tim, p.poin, p.tereliminasi

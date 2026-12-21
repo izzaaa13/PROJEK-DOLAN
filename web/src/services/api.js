@@ -5,7 +5,7 @@ import * as dummy from '../data/dummy.js';
 // true = pakai data contoh di src/data/dummy.js tanpa API (hanya untuk membaca data).
 export const PAKAI_DUMMY = false;
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const BASE_URL = `${API_URL}/api`;
 
 export class GalatApi extends Error {

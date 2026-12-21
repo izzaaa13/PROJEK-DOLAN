@@ -1,173 +1,273 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Icon from './Icons'
+import StatusNotice from './StatusNotice'
+import StudentLoginCard from './StudentLoginCard'
+import { ambilPeringkat } from '../services/studentApi'
+import { inisialNama } from '../utils/format'
+import { useOnlineStatus } from '../utils/network'
 
-const leaderboardData = {
-  siswa: {
-    'minggu ini': {
-      currentRank: 2,
-      currentName: 'Rara (kamu)',
-      currentPoints: 940,
-      leaders: [
-        { name: 'Dimas', initials: 'DS', points: 1020, color: 'orange' },
-        { name: 'Rara (kamu)', initials: 'RA', points: 940, color: 'mint', isCurrentUser: true },
-        { name: 'Salsabila', initials: 'SP', points: 910, color: 'lavender' },
-      ],
-      rows: [
-        { name: 'Fajar Ramadhan', initials: 'FR', points: 880, change: '▲ 2' },
-        { name: 'Nadia Kusuma', initials: 'NK', points: 860, change: '▼ 1' },
-        { name: 'Bagas Pratama', initials: 'BP', points: 820, change: '▲ 1' },
-        { name: 'Intan Permata', initials: 'IP', points: 790, change: '—' },
-      ],
-    },
-    'bulan ini': {
-      currentRank: 3,
-      currentName: 'Rara (kamu)',
-      currentPoints: 3420,
-      leaders: [
-        { name: 'Dimas', initials: 'DS', points: 3860, color: 'orange' },
-        { name: 'Salsabila', initials: 'SP', points: 3610, color: 'lavender' },
-        { name: 'Rara (kamu)', initials: 'RA', points: 3420, color: 'mint', isCurrentUser: true },
-      ],
-      rows: [
-        { name: 'Fajar Ramadhan', initials: 'FR', points: 3290, change: '▲ 1' },
-        { name: 'Nadia Kusuma', initials: 'NK', points: 3150, change: '—' },
-        { name: 'Bagas Pratama', initials: 'BP', points: 2980, change: '▼ 2' },
-        { name: 'Intan Permata', initials: 'IP', points: 2810, change: '▲ 1' },
-      ],
-    },
-  },
-  tim: {
-    'minggu ini': {
-      currentRank: 2,
-      currentName: 'XI IPA 2',
-      currentPoints: 3420,
-      leaders: [
-        { name: 'XI IPA 1', initials: '1A', points: 3810, color: 'orange' },
-        { name: 'XI IPA 2', initials: '2A', points: 3420, color: 'mint', isCurrentUser: true },
-        { name: 'XI IPS 1', initials: '1S', points: 3190, color: 'lavender' },
-      ],
-      rows: [
-        { name: 'XI IPA 3', initials: '3A', points: 3010, change: '▲ 1' },
-        { name: 'XI IPS 2', initials: '2S', points: 2860, change: '▼ 1' },
-        { name: 'XI IPS 3', initials: '3S', points: 2640, change: '▲ 2' },
-        { name: 'XII IPA 1', initials: '1B', points: 2510, change: '—' },
-      ],
-    },
-    'bulan ini': {
-      currentRank: 3,
-      currentName: 'XI IPA 2',
-      currentPoints: 11940,
-      leaders: [
-        { name: 'XI IPA 1', initials: '1A', points: 13210, color: 'orange' },
-        { name: 'XI IPS 1', initials: '1S', points: 12480, color: 'lavender' },
-        { name: 'XI IPA 2', initials: '2A', points: 11940, color: 'mint', isCurrentUser: true },
-      ],
-      rows: [
-        { name: 'XI IPA 3', initials: '3A', points: 11210, change: '▲ 1' },
-        { name: 'XI IPS 2', initials: '2S', points: 10860, change: '—' },
-        { name: 'XI IPS 3', initials: '3S', points: 10340, change: '▼ 2' },
-        { name: 'XII IPA 1', initials: '1B', points: 9870, change: '▲ 1' },
-      ],
-    },
-  },
-}
+const PERIOD_OPTIONS = [
+  { id: 'minggu', label: 'Minggu ini' },
+  { id: 'bulan', label: 'Bulan ini' },
+  { id: 'semua', label: 'Semua' },
+]
+
+const PODIUM_COLORS = ['orange', 'mint', 'lavender']
 
 function formatPoints(points) {
-  return new Intl.NumberFormat('id-ID').format(points)
+  return new Intl.NumberFormat('id-ID').format(Number(points) || 0)
 }
 
 function PodiumItem({ entry, rank }) {
+  if (!entry) return null
+
   return (
-    <article className={`podium-item podium-item--${rank}`} aria-label={`Peringkat ${rank}: ${entry.name}`}>
-      <div className={`podium-avatar podium-avatar--${entry.color} ${entry.isCurrentUser ? 'is-current-user' : ''}`}>
+    <article
+      className={`podium-item podium-item--${rank}`}
+      aria-label={`Peringkat ${entry.peringkat}: ${entry.displayName}`}
+    >
+      <div
+        className={`podium-avatar podium-avatar--${entry.color}${entry.isCurrent ? ' is-current-user' : ''}`}
+      >
         {entry.initials}
       </div>
-      <strong className="podium-name">{entry.name}</strong>
-      <span className="podium-points">{formatPoints(entry.points)} poin</span>
+      <strong className="podium-name">
+        {entry.displayName}
+        {entry.isCurrent && <span className="podium-you-badge">Kamu</span>}
+      </strong>
+      <span className="podium-points">{formatPoints(entry.poin)} poin</span>
       <div className={`podium-step podium-step--${rank}`} aria-hidden="true">
-        {rank}
+        {entry.peringkat}
       </div>
     </article>
   )
 }
 
-export default function Peringkat({ hidden, onNavigate }) {
+export default function Peringkat({
+  student,
+  token,
+  hidden,
+  onLogin,
+  onAuthExpired,
+  onNavigate,
+}) {
+  const isOnline = useOnlineStatus()
   const [category, setCategory] = useState('siswa')
-  const [period, setPeriod] = useState('minggu ini')
-  const leaderboard = leaderboardData[category][period]
-  const podium = [
-    { entry: leaderboard.leaders[1], rank: 2 },
-    { entry: leaderboard.leaders[0], rank: 1 },
-    { entry: leaderboard.leaders[2], rank: 3 },
-  ]
-  const pointsToFirst = Math.max(leaderboard.leaders[0].points - leaderboard.currentPoints, 0)
+  const [period, setPeriod] = useState('minggu')
+  const [data, setData] = useState(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+  const prevOnlineRef = useRef(isOnline)
+
+  const loadRanking = useCallback(async () => {
+    if (!token) {
+      setData(null)
+      setError('')
+      return
+    }
+    setIsLoading(true)
+    setError('')
+    try {
+      const result = await ambilPeringkat(period, token)
+      setData(result)
+    } catch (err) {
+      if (err?.status === 401) {
+        onAuthExpired?.(err.message)
+        return
+      }
+      setError(err?.message || 'Data peringkat gagal dimuat. Periksa koneksi internet lalu coba lagi.')
+    } finally {
+      setIsLoading(false)
+    }
+  }, [onAuthExpired, period, token])
+
+  useEffect(() => {
+    loadRanking()
+  }, [loadRanking])
+
+  // G4: Muat ulang otomatis ketika koneksi internet kembali menyala.
+  useEffect(() => {
+    const cameBackOnline = !prevOnlineRef.current && isOnline
+    prevOnlineRef.current = isOnline
+    if (cameBackOnline && token) {
+      loadRanking()
+    }
+  }, [isOnline, loadRanking, token])
+
+  const normalizedEntries = useMemo(() => {
+    if (!data) return []
+    if (category === 'tim') {
+      const teams = Array.isArray(data.tim) ? [...data.tim] : []
+      teams.sort((a, b) => (Number(b.poin) || 0) - (Number(a.poin) || 0))
+      return teams.map((item, index) => ({
+        key: `tim-${item.tim}`,
+        peringkat: item.peringkat ?? index + 1,
+        displayName: `Tim ${item.tim}`,
+        subtitle: `${Number(item.jumlahSiswa) || 0} siswa`,
+        initials: item.tim,
+        poin: Number(item.poin) || 0,
+        isCurrent: Boolean(student?.tim && item.tim === student.tim),
+        color: PODIUM_COLORS[index % PODIUM_COLORS.length],
+      }))
+    }
+
+    const students = Array.isArray(data.siswa) ? [...data.siswa] : []
+    students.sort((a, b) => (Number(b.poin) || 0) - (Number(a.poin) || 0))
+    return students.map((item, index) => {
+      const isCurrent = Boolean(item.saya || (student?.id && item.id === student.id))
+      return {
+        key: `siswa-${item.id}`,
+        peringkat: item.peringkat ?? index + 1,
+        displayName: item.nama,
+        subtitle: item.tim ? `Tim ${item.tim}` : 'Belum ada tim',
+        initials: inisialNama(item.nama),
+        poin: Number(item.poin) || 0,
+        isCurrent,
+        color: PODIUM_COLORS[index % PODIUM_COLORS.length],
+      }
+    })
+  }, [category, data, student])
+
+  const podiumEntries = useMemo(() => {
+    const top = normalizedEntries.slice(0, 3)
+    const slots = []
+    if (top[1]) slots.push({ entry: top[1], rank: 2 })
+    if (top[0]) slots.push({ entry: top[0], rank: 1 })
+    if (top[2]) slots.push({ entry: top[2], rank: 3 })
+    return slots
+  }, [normalizedEntries])
+
+  const restEntries = normalizedEntries.slice(3)
+  const myEntry = normalizedEntries.find((entry) => entry.isCurrent) || null
+  const firstPlacePoints = normalizedEntries[0]?.poin ?? 0
+  const pointsToFirst = myEntry ? Math.max(firstPlacePoints - myEntry.poin, 0) : 0
 
   return (
     <main className="leaderboard-page" hidden={hidden} aria-labelledby="leaderboard-title">
       <div className="leaderboard-content">
         <header className="leaderboard-header">
           <h1 id="leaderboard-title">Peringkat</h1>
-          <span>XI IPA 2</span>
+          <span>{student?.kelas || 'Kelas belum terhubung'}</span>
         </header>
 
-        <div className="leaderboard-category" role="group" aria-label="Pilih jenis peringkat">
-          {['siswa', 'tim'].map((option) => (
-            <button
-              className={category === option ? 'is-selected' : ''}
-              key={option}
-              type="button"
-              aria-pressed={category === option}
-              onClick={() => setCategory(option)}
-            >
-              {option === 'siswa' ? 'Siswa' : 'Tim'}
-            </button>
-          ))}
-        </div>
+        {!isOnline && (
+          <StatusNotice
+            variant="error"
+            title="Tidak ada koneksi internet"
+            message="Koneksi sedang terputus. Nyalakan Wi-Fi atau data seluler untuk memuat peringkat terbaru."
+          />
+        )}
 
-        <div className="leaderboard-period" role="group" aria-label="Pilih periode peringkat">
-          {['minggu ini', 'bulan ini'].map((option) => (
-            <button
-              className={period === option ? 'is-selected' : ''}
-              key={option}
-              type="button"
-              aria-pressed={period === option}
-              onClick={() => setPeriod(option)}
-            >
-              {option === 'minggu ini' ? 'Minggu ini' : 'Bulan ini'}
-            </button>
-          ))}
-        </div>
+        {!token ? (
+          <StudentLoginCard
+            title="Hubungkan akun siswa"
+            description="Masuk dengan kode kelas dan NIS untuk melihat peringkat siswa dan tim di kelasmu."
+            onLogin={onLogin}
+          />
+        ) : (
+          <>
+            <div className="leaderboard-category" role="group" aria-label="Pilih jenis peringkat">
+              {[
+                { id: 'siswa', label: 'Siswa' },
+                { id: 'tim', label: 'Tim' },
+              ].map((option) => (
+                <button
+                  className={category === option.id ? 'is-selected' : ''}
+                  key={option.id}
+                  type="button"
+                  aria-pressed={category === option.id}
+                  onClick={() => setCategory(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
 
-        <section className="leaderboard-podium" aria-label="Tiga peringkat teratas">
-          {podium.map(({ entry, rank }) => (
-            <PodiumItem entry={entry} key={rank} rank={rank} />
-          ))}
-        </section>
+            <div className="leaderboard-period leaderboard-period--three" role="group" aria-label="Pilih periode peringkat">
+              {PERIOD_OPTIONS.map((option) => (
+                <button
+                  className={period === option.id ? 'is-selected' : ''}
+                  key={option.id}
+                  type="button"
+                  aria-pressed={period === option.id}
+                  onClick={() => setPeriod(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
 
-        <ol className="leaderboard-list" start={4} aria-label="Peringkat berikutnya">
-          {leaderboard.rows.map((entry, index) => (
-            <li className="leaderboard-row" key={entry.name}>
-              <span className="row-rank">{index + 4}</span>
-              <span className="row-avatar" aria-hidden="true">{entry.initials}</span>
-              <strong className="row-name">{entry.name}</strong>
-              <span className={`row-change ${entry.change.startsWith('▲') ? 'is-up' : entry.change.startsWith('▼') ? 'is-down' : ''}`}>
-                {entry.change}
-              </span>
-              <strong className="row-points">{formatPoints(entry.points)}</strong>
-            </li>
-          ))}
-        </ol>
+            {error && (
+              <StatusNotice
+                variant="error"
+                title="Gagal memuat peringkat"
+                message={error}
+                actionLabel="Coba lagi"
+                onAction={loadRanking}
+              />
+            )}
 
-        <aside className="leaderboard-summary" aria-live="polite">
-          <strong>#{leaderboard.currentRank}</strong>
-          <span>
-            {category === 'siswa' ? 'Kamu' : leaderboard.currentName}
-            {pointsToFirst > 0
-              ? ` · ${formatPoints(pointsToFirst)} poin lagi untuk naik ke #1`
-              : ' · Kamu di peringkat #1!'}
-          </span>
-          <strong className="summary-points">{formatPoints(leaderboard.currentPoints)}</strong>
-        </aside>
+            {isLoading ? (
+              <StatusNotice variant="info" message="Memuat peringkat..." />
+            ) : !error && normalizedEntries.length === 0 ? (
+              <StatusNotice
+                variant="info"
+                title="Belum ada data peringkat"
+                message="Belum ada poin yang tercatat pada periode ini."
+              />
+            ) : !error && (
+              <>
+                {podiumEntries.length > 0 && (
+                  <section className="leaderboard-podium" aria-label="Peringkat teratas">
+                    {podiumEntries.map(({ entry, rank }) => (
+                      <PodiumItem entry={entry} key={entry.key} rank={rank} />
+                    ))}
+                  </section>
+                )}
+
+                {restEntries.length > 0 && (
+                  <ol className="leaderboard-list" start={4} aria-label="Peringkat berikutnya">
+                    {restEntries.map((entry) => (
+                      <li
+                        className={`leaderboard-row${entry.isCurrent ? ' is-current-user' : ''}`}
+                        key={entry.key}
+                        aria-current={entry.isCurrent ? 'true' : undefined}
+                      >
+                        <span className="row-rank">{entry.peringkat}</span>
+                        <span className="row-avatar" aria-hidden="true">{entry.initials}</span>
+                        <span className="row-meta">
+                          <strong className="row-name">
+                            {entry.displayName}
+                            {entry.isCurrent && (
+                              <span className="row-you-badge">
+                                {category === 'tim' ? 'Tim kamu' : 'Kamu'}
+                              </span>
+                            )}
+                          </strong>
+                          <small className="row-subtitle">{entry.subtitle}</small>
+                        </span>
+                        <strong className="row-points">{formatPoints(entry.poin)} poin</strong>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+
+                {myEntry && (
+                  <aside className="leaderboard-summary" aria-live="polite">
+                    <strong>#{myEntry.peringkat}</strong>
+                    <span>
+                      {category === 'siswa' ? `${myEntry.displayName} (Kamu)` : `${myEntry.displayName} (Tim kamu)`}
+                      {pointsToFirst > 0
+                        ? ` · ${formatPoints(pointsToFirst)} poin lagi ke #1`
+                        : ' · Sedang di peringkat #1!'}
+                    </span>
+                    <strong className="summary-points">{formatPoints(myEntry.poin)} poin</strong>
+                  </aside>
+                )}
+              </>
+            )}
+          </>
+        )}
       </div>
 
       <nav className="bottom-navigation" aria-label="Navigasi utama">
@@ -183,7 +283,7 @@ export default function Peringkat({ hidden, onNavigate }) {
           <Icon name="trophy" size={21} />
           <span>Peringkat</span>
         </a>
-        <a className="nav-item" href="#profil" onClick={(event) => { event.preventDefault(); onNavigate('home') }}>
+        <a className="nav-item" href="#profil" onClick={(event) => { event.preventDefault(); onNavigate('profile') }}>
           <Icon name="user" size={21} />
           <span>Profil</span>
         </a>

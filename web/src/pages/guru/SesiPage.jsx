@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { daftarSesi, ubahSesi, duplikatSesi, hapusSesi } from '../../services/api.js';
 import { useMuatData } from '../../hooks/useMuatData.js';
+import { useArenaRealtime } from '../../hooks/useArenaRealtime.js';
 import { formatTanggalWaktu, labelTemplate, labelMode, labelStatus, alamatArena } from '../../utils/format.js';
 import KartuStat from '../../components/ui/KartuStat.jsx';
 import LencanaStatus from '../../components/ui/LencanaStatus.jsx';
@@ -9,17 +10,27 @@ import Memuat from '../../components/ui/Memuat.jsx';
 import PesanError from '../../components/ui/PesanError.jsx';
 import PesanSukses from '../../components/ui/PesanSukses.jsx';
 import Kosong from '../../components/ui/Kosong.jsx';
+import PanelRealtime from '../../components/arena/PanelRealtime.jsx';
 
 const STATUS = ['berlangsung', 'terjadwal', 'draf', 'selesai'];
+
+function PemantauanSesi({ kodeRoom, template }) {
+  const realtime = useArenaRealtime(kodeRoom);
+  return <PanelRealtime {...realtime} petak={null} perTim={template === 'rebut_sawah'} />;
+}
 
 export default function SesiPage() {
   const navigate = useNavigate();
   const { data, memuat, error, muatUlang } = useMuatData(() => daftarSesi());
   const [tab, setTab] = useState('');
+  const [sesiPantauId, setSesiPantauId] = useState('');
   const [pesan, setPesan] = useState({ error: '', sukses: '' });
   const [sibuk, setSibuk] = useState(false);
 
   const semua = data || [];
+  const sesiBerlangsung = semua.filter((sesi) => sesi.status === 'berlangsung');
+  const sesiDipantau = sesiBerlangsung.find((sesi) => String(sesi.id) === sesiPantauId)
+    || sesiBerlangsung[0];
   const jumlah = Object.fromEntries(STATUS.map((s) => [s, semua.filter((x) => x.status === s).length]));
   const tampil = tab ? semua.filter((s) => s.status === tab) : semua;
 
@@ -76,6 +87,34 @@ export default function SesiPage() {
       <div className="grid-stat">
         {STATUS.map((s) => <KartuStat key={s} label={labelStatus[s]} nilai={jumlah[s]} />)}
       </div>
+
+      {sesiDipantau && (
+        <section className="kartu" style={{ marginTop: 16 }}>
+          <div className="baris" style={{ marginBottom: 12 }}>
+            <h2 style={{ margin: 0 }}>Jawaban sesi realtime</h2>
+            <span className="spasi" />
+            <label className="kecil" htmlFor="pantau-sesi">Sesi</label>
+            <select
+              id="pantau-sesi"
+              className="input"
+              style={{ width: 'auto' }}
+              value={String(sesiDipantau.id)}
+              onChange={(event) => setSesiPantauId(event.target.value)}
+            >
+              {sesiBerlangsung.map((sesi) => (
+                <option key={sesi.id} value={String(sesi.id)}>
+                  {sesi.nama} · {sesi.kodeRoom}
+                </option>
+              ))}
+            </select>
+          </div>
+          <PemantauanSesi
+            key={sesiDipantau.kodeRoom}
+            kodeRoom={sesiDipantau.kodeRoom}
+            template={sesiDipantau.template}
+          />
+        </section>
+      )}
 
       <section className="kartu">
         <div className="tab" role="tablist">

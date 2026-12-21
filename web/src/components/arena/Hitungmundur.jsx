@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react';
 
 // Hitung mundur durasi soal. Mulai ulang setiap kali `kunci` berubah (soal berganti).
-export default function Hitungmundur({ detik, kunci, berhenti, onHabis }) {
+export default function Hitungmundur({ detik, berhenti, onHabis }) {
   const [sisa, setSisa] = useState(detik);
-
-  useEffect(() => {
-    setSisa(detik);
-  }, [detik, kunci]);
 
   useEffect(() => {
     if (berhenti || sisa <= 0) return undefined;

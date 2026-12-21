@@ -1,13 +1,15 @@
 import jwt from 'jsonwebtoken';
 import * as Mobile from '../models/mobile.model.js';
+import * as Sesi from '../models/sesi.model.js';
 import * as Soal from '../models/soal.model.js';
 import { ok, gagal } from '../utils/respon.js';
 import { GalatHttp } from '../utils/GalatHttp.js';
 import { ambilId, teks } from '../utils/validasi.js';
 import { hitungPoin } from '../utils/poin.js';
+import { hasilSesiTersedia } from '../realtime/sesi.js';
 
 const TINGKAT_YAKIN = ['ragu', 'cukup', 'yakin'];
-const PERIODE_HARI = { minggu: 7, bulan: 30 };
+const PERIODE_HARI = { minggu: 7, bulan: 30, semua: null };
 
 // Siswa dari token. Bila siswanya sudah dihapus guru, token dianggap tidak berlaku.
 async function siswaLogin(req) {
@@ -84,11 +86,35 @@ export async function gabungSesi(req, res) {
   if (!sesi) return gagal(res, 'Sesi dengan kode room ini tidak ditemukan', 404);
   if (sesi.kelasId !== siswa.kelasId) return gagal(res, 'Sesi ini bukan untuk kelas Anda', 403);
   if (sesi.status === 'draf') return gagal(res, 'Sesi belum dibuka oleh guru', 409);
-  if (sesi.status === 'selesai') return gagal(res, 'Sesi sudah selesai', 409);
-
-  const peserta = await Mobile.gabungSesi(sesi.id, siswa.id, siswa.tim);
-  const { kelasId, ...dataSesi } = sesi;
+  const sudahTerdaftar = await Mobile.siswaPesertaSesi(sesi.id, siswa.id);
+  if (sesi.status === 'selesai' && !sudahTerdaftar) return gagal(res, 'Sesi sudah selesai', 409);
+  const peserta = sesi.status === 'selesai'
+    ? await Mobile.ambilPesertaSesi(sesi.id, siswa.id)
+    : await Mobile.gabungSesi(sesi.id, siswa.id, siswa.tim);
+  const dataSesi = { ...sesi };
+  delete dataSesi.kelasId;
   return ok(res, { sesi: dataSesi, peserta }, 'Berhasil bergabung ke sesi');
+}
+
+export async function hasilSesi(req, res) {
+  const siswa = await siswaLogin(req);
+  const sesiId = ambilId(req.params.id, 'ID sesi');
+  const sesi = await Sesi.cariById(sesiId);
+  if (!sesi || sesi.kelasId !== siswa.kelasId) {
+    return gagal(res, 'Sesi tidak ditemukan untuk kelas Anda', 404);
+  }
+  if (!(await Mobile.siswaPesertaSesi(sesiId, siswa.id))) {
+    return gagal(res, 'Akun ini tidak terdaftar sebagai peserta sesi', 403);
+  }
+  if (!hasilSesiTersedia(sesiId, sesi.status)) {
+    return gagal(res, 'Hasil sesi belum tersedia', 409);
+  }
+  const hasil = await Mobile.hasilSesi(sesiId, siswa.id, sesi.template, sesi.jumlahSoal);
+  if (!hasil) return gagal(res, 'Data peserta sesi tidak ditemukan', 404);
+  return ok(res, {
+    sesi: { nama: sesi.nama, kuisJudul: sesi.kuisJudul, template: sesi.template },
+    ...hasil,
+  });
 }
 
 export async function daftarLatihan(req, res) {
@@ -213,8 +239,8 @@ export async function hasilLatihan(req, res) {
 export async function peringkat(req, res) {
   const siswa = await siswaLogin(req);
   const periode = req.query.periode ?? 'minggu';
-  if (!PERIODE_HARI[periode]) {
-    return gagal(res, 'Periode harus minggu atau bulan', 400);
+  if (!Object.prototype.hasOwnProperty.call(PERIODE_HARI, periode)) {
+    return gagal(res, 'Periode harus minggu, bulan, atau semua', 400);
   }
 
   const [anggota, jawaban] = await Promise.all([

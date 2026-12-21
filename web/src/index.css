@@ -85,6 +85,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .baris { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .spasi { flex: 1; }
 .mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.04em; }
+.jawaban-realtime { max-width: min(360px, 40vw); overflow-wrap: anywhere; text-align: right; }
 
 .tombol {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -213,6 +214,12 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .progres { height: 6px; background: #22302B; border-radius: 3px; overflow: hidden; }
 .progres span { display: block; height: 100%; background: #2FB38A; transition: width 1s linear; }
 .papan-sawah { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; aspect-ratio: 1; max-height: 70vh; }
-.petak { border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: clamp(1rem, 2vw, 1.8rem); background: #2A3A23; border: 2px solid #3A4E31; color: #DDEBC9; }
+.petak { appearance: none; width: 100%; min-width: 0; padding: 0; border-radius: 10px; display: grid; place-items: center; font: inherit; font-weight: 800; font-size: clamp(1rem, 2vw, 1.8rem); background: #2A3A23; border: 2px solid #3A4E31; color: #DDEBC9; cursor: pointer; transition: transform .12s, filter .12s, box-shadow .12s; }
+.petak:not(:disabled):hover { filter: brightness(1.2); transform: translateY(-2px); }
+.petak:disabled { cursor: default; }
+.petak.dapat-dipilih { border: 3px solid #FFD75E; box-shadow: 0 0 0 2px rgb(255 215 94 / 20%); }
+.petak:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.petak-hint { margin: 0 0 8px; color: var(--teks-2); font-size: .85rem; }
+.petak-terpilih-info { margin: 0 0 10px; color: #FFD75E; font-weight: 700; }
 .legenda-tim { display: flex; gap: 16px; flex-wrap: wrap; }
 .legenda-tim span { display: inline-flex; align-items: center; gap: 6px; }

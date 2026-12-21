@@ -7,6 +7,7 @@ import { pastikanMilik } from '../utils/milik.js';
 import { GalatHttp } from '../utils/GalatHttp.js';
 import { ambilId, teks, tanggalWaktu } from '../utils/validasi.js';
 import { buatKodeRoom } from '../utils/kode.js';
+import { siarkanStatusSesi } from '../realtime/sesi.js';
 
 const STATUS = ['draf', 'terjadwal', 'berlangsung', 'selesai'];
 const TEMPLATE = ['speed_clash', 'rebut_sawah'];
@@ -52,7 +53,8 @@ async function validasiSesi(data, guruId) {
 }
 
 function tanpaGuruId(sesi) {
-  const { guruId, ...sisa } = sesi;
+  const sisa = { ...sesi };
+  delete sisa.guruId;
   return sisa;
 }
 
@@ -130,7 +132,9 @@ export async function ubah(req, res) {
   const petakSudahAda = (await Sesi.ambilPetak(id)).length > 0;
   if (nilai.template === 'rebut_sawah' && !petakSudahAda) await Sesi.buatPetak(id);
 
-  return ok(res, tanpaGuruId(await Sesi.cariById(id)), 'Sesi tersimpan');
+  const sesiTersimpan = await Sesi.cariById(id);
+  siarkanStatusSesi(sesiTersimpan);
+  return ok(res, tanpaGuruId(sesiTersimpan), 'Sesi tersimpan');
 }
 
 export async function duplikat(req, res) {

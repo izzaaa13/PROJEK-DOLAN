@@ -1,6 +1,6 @@
 export const CONFIDENCE_LEVELS = [
   { id: 'ragu', label: 'Ragu' },
-  { id: 'cukup_yakin', label: 'Cukup yakin' },
+  { id: 'cukup', label: 'Cukup' },
   { id: 'yakin', label: 'Yakin' },
 ]
 
@@ -15,8 +15,8 @@ export const PRACTICE_MODULES = {
       1: { selected: 'B', confidence: 'yakin', checked: true },
       2: { selected: 'C', confidence: 'yakin', checked: true },
       3: { selected: 'B', confidence: 'ragu', checked: true },
-      4: { selected: 'D', confidence: 'cukup_yakin', checked: true },
-      5: { selected: 'A', confidence: 'cukup_yakin', checked: true },
+      4: { selected: 'D', confidence: 'cukup', checked: true },
+      5: { selected: 'A', confidence: 'cukup', checked: true },
       6: { selected: 'B', confidence: 'yakin', checked: true },
     },
     questions: [
