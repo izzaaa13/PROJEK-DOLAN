@@ -1,6 +1,13 @@
-import { useState } from 'react'
-import { CONFIDENCE_LEVELS, PRACTICE_MODULES } from '../data/practiceData'
+import { useEffect, useRef, useState } from 'react'
+import { ambilHasilLatihan, jawabLatihan } from '../services/studentApi'
+import { useOnlineStatus } from '../utils/network'
 import '../styles/practice.css'
+
+const CONFIDENCE_OPTIONS = [
+  { id: 'ragu', label: 'Ragu' },
+  { id: 'cukup', label: 'Cukup' },
+  { id: 'yakin', label: 'Yakin' },
+]
 
 function PracticeIcon({ name, size = 20 }) {
   const sharedProps = {
@@ -22,13 +29,6 @@ function PracticeIcon({ name, size = 20 }) {
       <>
         <path d="M18 6 6 18" />
         <path d="m6 6 12 12" />
-      </>
-    ),
-    lightbulb: (
-      <>
-        <path d="M9 18h6" />
-        <path d="M10 22h4" />
-        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
       </>
     ),
     arrowRight: (
@@ -54,156 +54,69 @@ function PracticeIcon({ name, size = 20 }) {
   return <svg {...sharedProps}>{paths[name]}</svg>
 }
 
-function QuestionVisual({ visual }) {
-  if (!visual) {
-    return null
-  }
-
-  if (visual.type === 'image' && visual.src) {
-    return (
-      <figure className="practice-visual">
-        <img src={visual.src} alt={visual.alt || visual.caption || 'Ilustrasi soal'} />
-        {visual.caption && <figcaption>{visual.caption}</figcaption>}
-      </figure>
-    )
-  }
-
-  if (visual.type === 'triangular-dots') {
-    const patterns = [
-      { label: 'Pola 1', rows: 1 },
-      { label: 'Pola 2', rows: 2 },
-      { label: 'Pola 3', rows: 3 },
-      { label: 'Pola 4', rows: 4 },
-    ]
-
-    return (
-      <figure className="practice-visual">
-        <div className="practice-diagram practice-diagram--dots" aria-label={visual.caption}>
-          {patterns.map((pattern) => (
-            <div className="dot-pattern-item" key={pattern.label}>
-              <div className="dot-triangle">
-                {Array.from({ length: pattern.rows }).map((_, rowIndex) => (
-                  <div className="dot-row" key={rowIndex}>
-                    {Array.from({ length: rowIndex + 1 }).map((__, colIndex) => (
-                      <span className="dot-node" key={colIndex} />
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <span className="dot-pattern-label">{pattern.label}</span>
-            </div>
-          ))}
-        </div>
-        {visual.caption && <figcaption>{visual.caption}</figcaption>}
-      </figure>
-    )
-  }
-
-  if (visual.type === 'stacked-blocks') {
-    const levels = [4, 6, 8, 10, 12]
-    return (
-      <figure className="practice-visual">
-        <div className="practice-diagram practice-diagram--blocks" aria-label={visual.caption}>
-          {levels.map((count, idx) => (
-            <div className="block-tier" key={count}>
-              <div
-                className="block-bar"
-                style={{ width: `${(count / 12) * 100}%` }}
-                aria-hidden="true"
-              >
-                <span>{count} balok</span>
-              </div>
-              <small>Tingkat {5 - idx}</small>
-            </div>
-          ))}
-        </div>
-        {visual.caption && <figcaption>{visual.caption}</figcaption>}
-      </figure>
-    )
-  }
-
-  if (visual.type === 'ball-socket-joint') {
-    return (
-      <figure className="practice-visual">
-        <div className="practice-diagram practice-diagram--svg">
-          <svg
-            viewBox="0 0 240 120"
-            role="img"
-            aria-label={visual.caption || 'Ilustrasi sendi peluru'}
-          >
-            <path
-              d="M36 22 C74 22, 86 42, 86 60 C86 78, 74 98, 36 98"
-              fill="#edf2ff"
-              stroke="#3163e8"
-              strokeWidth="6"
-              strokeLinecap="round"
-            />
-            <circle cx="96" cy="60" r="24" fill="#ffbc76" stroke="#c96f1d" strokeWidth="3" />
-            <rect
-              x="116"
-              y="47"
-              width="92"
-              height="26"
-              rx="13"
-              fill="#ffdfb8"
-              stroke="#c96f1d"
-              strokeWidth="3"
-            />
-            <path
-              d="M96 22 C118 22, 130 34, 134 44"
-              fill="none"
-              stroke="#30c4b0"
-              strokeWidth="2.5"
-              strokeDasharray="4 4"
-            />
-            <path
-              d="M96 98 C118 98, 130 86, 134 76"
-              fill="none"
-              stroke="#30c4b0"
-              strokeWidth="2.5"
-              strokeDasharray="4 4"
-            />
-          </svg>
-        </div>
-        {visual.caption && <figcaption>{visual.caption}</figcaption>}
-      </figure>
-    )
-  }
-
-  return null
-}
-
 function getConfidenceLabel(confidenceId) {
-  return CONFIDENCE_LEVELS.find((item) => item.id === confidenceId)?.label || ''
+  return CONFIDENCE_OPTIONS.find((item) => item.id === confidenceId)?.label || ''
 }
 
-function PracticeResultView({ moduleData, answers, onRetry, onBack }) {
+function PracticeResultView({
+  session,
+  hasilApi,
+  loadingResult,
+  resultError,
+  retrying,
+  onLoadResult,
+  onRetry,
+  onBackToLessons,
+  onBackHome,
+}) {
   const [filter, setFilter] = useState('all')
 
-  const totalQuestions = moduleData.questions.length
-  const evaluated = moduleData.questions.map((question, index) => {
+  const soalList = Array.isArray(session.soal) ? session.soal : []
+  const answers = session.answers || {}
+  const totalQuestions = hasilApi?.jumlahSoal ?? soalList.length
+
+  const evaluated = soalList.map((question, index) => {
     const record = answers[question.id]
-    const isCorrect = Boolean(record?.checked && record.selected === question.correctOption)
     return {
       question,
       number: index + 1,
       record,
-      isCorrect,
+      isAnswered: Boolean(record?.checked),
+      isCorrect: Boolean(record?.checked && record.benar),
     }
   })
 
-  const correctCount = evaluated.filter((item) => item.isCorrect).length
-  const wrongCount = totalQuestions - correctCount
-  const score = Math.round((correctCount / totalQuestions) * 100)
+  const localCorrect = evaluated.filter((item) => item.isCorrect).length
+  const localWrong = evaluated.filter((item) => item.isAnswered && !item.isCorrect).length
+  const correctCount = hasilApi ? Number(hasilApi.jumlahBenar) || 0 : localCorrect
+  const answeredCount = hasilApi
+    ? Number(hasilApi.jumlahDijawab) || 0
+    : evaluated.filter((item) => item.isAnswered).length
+  const wrongCount = hasilApi
+    ? Math.max(0, answeredCount - correctCount)
+    : localWrong
+  const unansweredCount = Math.max(0, totalQuestions - correctCount - wrongCount)
 
-  const confidenceSummary = CONFIDENCE_LEVELS.map((level) => ({
+  // E6: Nilai akhir 0–100 dihitung sesuai jumlah jawaban benar.
+  const score = totalQuestions > 0
+    ? Math.round((correctCount / totalQuestions) * 100)
+    : 0
+  const speedPoints = hasilApi
+    ? Number(hasilApi.skor) || 0
+    : evaluated.reduce((sum, item) => sum + (Number(item.record?.poin) || 0), 0)
+
+  const confidenceSummary = CONFIDENCE_OPTIONS.map((level) => ({
     ...level,
-    count: evaluated.filter((item) => item.record?.confidence === level.id).length,
+    count: evaluated.filter((item) => item.record?.yakin === level.id).length,
   }))
+
+  const bloomEntries = hasilApi?.akurasiBloom
+    ? Object.entries(hasilApi.akurasiBloom)
+    : []
 
   const filteredItems = evaluated.filter((item) => {
     if (filter === 'correct') return item.isCorrect
-    if (filter === 'wrong') return !item.isCorrect
+    if (filter === 'wrong') return item.isAnswered && !item.isCorrect
     return true
   })
 
@@ -221,35 +134,49 @@ function PracticeResultView({ moduleData, answers, onRetry, onBack }) {
           <button
             className="practice-back-btn"
             type="button"
-            onClick={onBack}
-            aria-label="Kembali ke beranda"
+            onClick={onBackToLessons}
+            aria-label="Kembali ke daftar latihan"
           >
             <PracticeIcon name="chevronLeft" size={20} />
           </button>
           <div className="practice-header-text">
             <h1>Hasil Latihan</h1>
             <p>
-              {moduleData.title} · {totalQuestions} soal selesai
+              {session.kuisJudul} · {totalQuestions} soal selesai
             </p>
           </div>
         </header>
+
+        {loadingResult && (
+          <p className="practice-inline-notice" role="status">
+            Menyinkronkan hasil latihan dengan server...
+          </p>
+        )}
+
+        {resultError && (
+          <div className="practice-inline-error" role="alert">
+            <p>{resultError}</p>
+            <button type="button" onClick={onLoadResult}>
+              Muat ulang hasil
+            </button>
+          </div>
+        )}
 
         <section className="practice-score-hero" aria-labelledby="practice-score-title">
           <div className="practice-score-badge">
             <PracticeIcon name="trophy" size={24} />
           </div>
           <div className="practice-score-copy">
-            <span className="practice-score-label">Skor Akhir</span>
+            <span className="practice-score-label">Nilai Akhir (0–100)</span>
             <h2 id="practice-score-title">{score}</h2>
             <p>{scoreMessage}</p>
+            <p className="practice-score-points">
+              {correctCount} dari {totalQuestions} benar · +{speedPoints} poin
+            </p>
           </div>
         </section>
 
         <section className="practice-result-stats" aria-label="Ringkasan hasil">
-          <article className="practice-stat-box">
-            <span>Skor</span>
-            <strong>{score}%</strong>
-          </article>
           <article className="practice-stat-box practice-stat-box--correct">
             <span>Benar</span>
             <strong>{correctCount}</strong>
@@ -258,18 +185,37 @@ function PracticeResultView({ moduleData, answers, onRetry, onBack }) {
             <span>Salah</span>
             <strong>{wrongCount}</strong>
           </article>
+          <article className="practice-stat-box">
+            <span>Kosong</span>
+            <strong>{unansweredCount}</strong>
+          </article>
         </section>
 
-        <section className="practice-confidence-summary" aria-label="Ringkasan tingkat keyakinan">
-          <h3>Tingkat keyakinan jawaban</h3>
-          <div className="confidence-summary-pills">
-            {confidenceSummary.map((item) => (
-              <span className="confidence-summary-pill" key={item.id}>
-                {item.label}: <strong>{item.count}</strong>
-              </span>
-            ))}
-          </div>
-        </section>
+        {bloomEntries.length > 0 && (
+          <section className="practice-confidence-summary" aria-label="Akurasi per level berpikir">
+            <h3>Akurasi per level Bloom</h3>
+            <div className="confidence-summary-pills">
+              {bloomEntries.map(([bloom, akurasi]) => (
+                <span className="confidence-summary-pill" key={bloom}>
+                  {bloom}: <strong>{akurasi}%</strong>
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {confidenceSummary.some((item) => item.count > 0) && (
+          <section className="practice-confidence-summary" aria-label="Ringkasan tingkat keyakinan">
+            <h3>Tingkat keyakinan jawaban</h3>
+            <div className="confidence-summary-pills">
+              {confidenceSummary.map((item) => (
+                <span className="confidence-summary-pill" key={item.id}>
+                  {item.label}: <strong>{item.count}</strong>
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="practice-review-section" aria-labelledby="review-heading">
           <div className="practice-review-header">
@@ -306,12 +252,16 @@ function PracticeResultView({ moduleData, answers, onRetry, onBack }) {
           </div>
 
           <div className="practice-review-list">
-            {filteredItems.map(({ question, number, record, isCorrect }) => {
-              const userOption = question.options.find((opt) => opt.letter === record?.selected)
-              const rightOption = question.options.find(
-                (opt) => opt.letter === question.correctOption,
-              )
-              const confidenceText = getConfidenceLabel(record?.confidence)
+            {filteredItems.map(({ question, number, record, isAnswered, isCorrect }) => {
+              const userText = !isAnswered
+                ? 'Belum dijawab'
+                : question.tipe === 'isian'
+                  ? record.isian
+                  : (() => {
+                    const opt = question.opsi?.find((o) => o.id === Number(record.opsiId))
+                    return opt ? `${opt.huruf}. ${opt.teks}` : record.opsiId
+                  })()
+              const confidenceText = getConfidenceLabel(record?.yakin)
 
               return (
                 <article
@@ -320,40 +270,42 @@ function PracticeResultView({ moduleData, answers, onRetry, onBack }) {
                 >
                   <div className="review-card-top">
                     <span className="review-number">
-                      Soal {number} · {question.level}
+                      Soal {number} · {question.bloom}
                     </span>
                     <div className="review-badges">
                       {confidenceText && (
                         <span className="review-confidence-badge">{confidenceText}</span>
                       )}
                       <span className={`review-status-badge ${isCorrect ? 'is-correct' : 'is-wrong'}`}>
-                        {isCorrect ? 'Benar' : 'Salah'}
+                        {!isAnswered ? 'Kosong' : isCorrect ? 'Benar' : 'Salah'}
                       </span>
                     </div>
                   </div>
 
-                  <p className="review-question-text">{question.prompt}</p>
+                  <p className="review-question-text">{question.teks}</p>
 
                   <div className="review-answers-compare">
                     <div>
                       <span>Jawabanmu:</span>{' '}
                       <strong className={isCorrect ? 'text-correct' : 'text-wrong'}>
-                        {userOption ? `${userOption.letter}. ${userOption.value}` : 'Belum dijawab'}
+                        {userText}
                       </strong>
                     </div>
-                    {!isCorrect && rightOption && (
+                    {isAnswered && !isCorrect && record?.kunciTeks && (
                       <div>
                         <span>Jawaban benar:</span>{' '}
                         <strong className="text-correct">
-                          {rightOption.letter}. {rightOption.value}
+                          {record.kunciHuruf ? `${record.kunciHuruf}. ` : ''}{record.kunciTeks}
                         </strong>
                       </div>
                     )}
                   </div>
 
-                  <div className="review-explanation">
-                    <strong>Pembahasan:</strong> {question.explanation}
-                  </div>
+                  {record?.pembahasan && (
+                    <div className="review-explanation">
+                      <strong>Pembahasan:</strong> {record.pembahasan}
+                    </div>
+                  )}
                 </article>
               )
             })}
@@ -361,11 +313,16 @@ function PracticeResultView({ moduleData, answers, onRetry, onBack }) {
         </section>
 
         <footer className="practice-result-footer">
-          <button className="practice-btn-secondary" type="button" onClick={onRetry}>
+          <button
+            className="practice-btn-secondary"
+            type="button"
+            disabled={retrying}
+            onClick={onRetry}
+          >
             <PracticeIcon name="rotateCcw" size={18} />
-            <span>Ulangi latihan</span>
+            <span>{retrying ? 'Menyiapkan...' : 'Ulangi latihan'}</span>
           </button>
-          <button className="practice-btn-primary" type="button" onClick={onBack}>
+          <button className="practice-btn-primary" type="button" onClick={onBackHome}>
             <span>Kembali ke beranda</span>
           </button>
         </footer>
@@ -375,119 +332,245 @@ function PracticeResultView({ moduleData, answers, onRetry, onBack }) {
 }
 
 export default function PracticeScreen({
-  moduleId = 'barisan-deret',
-  savedSession,
-  onSaveSession,
-  onBack,
+  session,
+  token,
+  onUpdateSession,
+  onRetry,
+  onAuthExpired,
+  onBackToLessons,
+  onBackHome,
 }) {
-  const moduleData = PRACTICE_MODULES[moduleId] || PRACTICE_MODULES['barisan-deret']
-  const totalQuestions = moduleData.questions.length
+  const isOnline = useOnlineStatus()
+  const soalList = Array.isArray(session?.soal) ? session.soal : []
+  const totalQuestions = soalList.length
+  const safeIndex = totalQuestions > 0
+    ? Math.min(Math.max(0, Number(session?.currentIndex) || 0), totalQuestions - 1)
+    : 0
 
-  const initialAnswers = savedSession?.answers || moduleData.initialAnswers
-  const initialIndex =
-    typeof savedSession?.currentIndex === 'number'
-      ? savedSession.currentIndex
-      : moduleData.defaultStartIndex || 0
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [loadingResult, setLoadingResult] = useState(false)
+  const [resultError, setResultError] = useState('')
+  const [retrying, setRetrying] = useState(false)
+  const prevOnlineRef = useRef(isOnline)
 
-  const [answers, setAnswers] = useState(() => ({ ...initialAnswers }))
-  const [currentIndex, setCurrentIndex] = useState(initialIndex)
-  const [draftSelected, setDraftSelected] = useState(
-    () => initialAnswers[moduleData.questions[initialIndex].id]?.selected || '',
-  )
-  const [draftConfidence, setDraftConfidence] = useState(
-    () => initialAnswers[moduleData.questions[initialIndex].id]?.confidence || '',
-  )
-  const [showHint, setShowHint] = useState(false)
-  const [showResult, setShowResult] = useState(() => Boolean(savedSession?.showResult))
-
-  const currentQuestion = moduleData.questions[currentIndex]
-  const savedRecord = answers[currentQuestion.id]
+  const answers = session?.answers || {}
+  const showResult = Boolean(session?.showResult)
+  const hasilApi = session?.hasilApi || null
+  const currentQuestion = totalQuestions > 0 ? soalList[safeIndex] : null
+  const savedRecord = currentQuestion ? answers[currentQuestion.id] : null
   const isChecked = Boolean(savedRecord?.checked)
-  const activeSelected = isChecked ? savedRecord.selected : draftSelected
-  const activeConfidence = isChecked ? savedRecord.confidence : draftConfidence
-  const isAnswerCorrect = isChecked && savedRecord.selected === currentQuestion.correctOption
+  const draftSelected = currentQuestion ? (session?.draftSelected ?? '') : ''
+  const draftIsian = currentQuestion ? (session?.draftIsian ?? '') : ''
+  const draftConfidence = currentQuestion ? (session?.draftConfidence ?? '') : ''
 
-  const firstUncheckedIndex = moduleData.questions.findIndex((q) => !answers[q.id]?.checked)
-  const allCompleted = firstUncheckedIndex === -1
-
-  function persistSession(nextAnswers, nextIndex, nextShowResult) {
-    onSaveSession?.(moduleData.id, {
-      answers: nextAnswers,
-      currentIndex: nextIndex,
-      showResult: nextShowResult,
-    })
-  }
-
-  function goToQuestion(index) {
-    const targetQuestion = moduleData.questions[index]
-    const targetRecord = answers[targetQuestion.id]
-    setCurrentIndex(index)
-    setDraftSelected(targetRecord?.selected || '')
-    setDraftConfidence(targetRecord?.confidence || '')
-    setShowHint(false)
-    persistSession(answers, index, false)
-  }
-
-  function handleSelectOption(letter) {
-    if (isChecked) return
-    setDraftSelected(letter)
-  }
-
-  function handleSelectConfidence(levelId) {
-    if (isChecked) return
-    setDraftConfidence((prev) => (prev === levelId ? '' : levelId))
-  }
-
-  function handleCheckAnswer() {
-    if (!draftSelected || isChecked) return
-    const nextAnswers = {
-      ...answers,
-      [currentQuestion.id]: {
-        selected: draftSelected,
-        confidence: draftConfidence,
-        checked: true,
-      },
-    }
-    setAnswers(nextAnswers)
-    persistSession(nextAnswers, currentIndex, showResult)
-  }
-
-  function handleNextAction() {
-    if (currentIndex < totalQuestions - 1) {
-      goToQuestion(currentIndex + 1)
-      return
-    }
-
-    if (allCompleted) {
-      setShowResult(true)
-      persistSession(answers, currentIndex, true)
-    } else {
-      goToQuestion(firstUncheckedIndex)
+  const loadHasilApi = async () => {
+    if (!session?.percobaanId || !token) return
+    setLoadingResult(true)
+    setResultError('')
+    try {
+      const data = await ambilHasilLatihan(session.percobaanId, token)
+      onUpdateSession({ ...session, showResult: true, hasilApi: data })
+    } catch (err) {
+      if (err?.status === 401) {
+        onAuthExpired?.(err.message)
+        return
+      }
+      setResultError(err?.message || 'Hasil belum dapat disinkronkan. Coba lagi.')
+    } finally {
+      setLoadingResult(false)
     }
   }
 
-  function handleRetryFromStart() {
-    setAnswers({})
-    setCurrentIndex(0)
-    setDraftSelected('')
-    setDraftConfidence('')
-    setShowHint(false)
-    setShowResult(false)
-    persistSession({}, 0, false)
+  useEffect(() => {
+    if (showResult && !hasilApi && session?.percobaanId && token && isOnline) {
+      loadHasilApi()
+    }
+  }, [showResult, session?.percobaanId])
+
+  // G4: Muat ulang hasil otomatis saat koneksi kembali.
+  useEffect(() => {
+    const cameBackOnline = !prevOnlineRef.current && isOnline
+    prevOnlineRef.current = isOnline
+    if (cameBackOnline && showResult && !hasilApi && token) {
+      loadHasilApi()
+    }
+  }, [isOnline])
+
+  // E2: Jika latihan belum memiliki soal, tampilkan pesan yang jelas tanpa error/NaN.
+  if (!session || totalQuestions === 0 || !currentQuestion) {
+    return (
+      <main className="practice-screen">
+        <div className="practice-shell">
+          <header className="practice-header">
+            <button
+              className="practice-back-btn"
+              type="button"
+              onClick={onBackToLessons}
+              aria-label="Kembali ke daftar latihan"
+            >
+              <PracticeIcon name="chevronLeft" size={20} />
+            </button>
+            <div className="practice-header-text">
+              <h1>{session?.kuisJudul || 'Latihan Mandiri'}</h1>
+              <p>0 soal</p>
+            </div>
+          </header>
+
+          <section className="practice-empty-card" role="status">
+            <h2>Latihan belum punya soal</h2>
+            <p>Guru belum menambahkan soal pada latihan ini. Silakan pilih latihan lain.</p>
+            <button
+              type="button"
+              className="practice-submit-btn"
+              onClick={onBackToLessons}
+            >
+              Kembali ke daftar latihan
+            </button>
+          </section>
+        </div>
+      </main>
+    )
+  }
+
+  async function handleRetryClick() {
+    setRetrying(true)
+    setSubmitError('')
+    setResultError('')
+    try {
+      await onRetry(session.kuisId)
+    } catch (err) {
+      if (err?.status === 401) {
+        onAuthExpired?.(err.message)
+        return
+      }
+      setResultError(err?.message || 'Tidak dapat mengulang latihan. Periksa koneksi lalu coba lagi.')
+    } finally {
+      setRetrying(false)
+    }
   }
 
   if (showResult) {
     return (
       <PracticeResultView
-        moduleData={moduleData}
-        answers={answers}
-        onRetry={handleRetryFromStart}
-        onBack={onBack}
+        session={session}
+        hasilApi={hasilApi}
+        loadingResult={loadingResult}
+        resultError={resultError}
+        retrying={retrying}
+        onLoadResult={loadHasilApi}
+        onRetry={handleRetryClick}
+        onBackToLessons={onBackToLessons}
+        onBackHome={onBackHome}
       />
     )
   }
 
-  const nextButtonLabel = allCompleted ? 'Lihat hasil akhir' : 'Soal berikutnya'
+  const isIsian = currentQuestion.tipe === 'isian'
+  const activeSelected = isChecked ? String(savedRecord.opsiId ?? '') : draftSelected
+  const activeIsian = isChecked ? (savedRecord.isian ?? '') : draftIsian
+  const activeConfidence = isChecked ? (savedRecord.yakin ?? '') : draftConfidence
+  const canSubmit = !isChecked && !isSubmitting && (
+    isIsian ? draftIsian.trim().length > 0 : Boolean(draftSelected)
+  )
+
+  function handleSelectOption(opsiId) {
+    if (isChecked || isSubmitting) return
+    setSubmitError('')
+    onUpdateSession({
+      ...session,
+      draftSelected: String(opsiId),
+    })
+  }
+
+  function handleChangeIsian(value) {
+    if (isChecked || isSubmitting) return
+    setSubmitError('')
+    onUpdateSession({
+      ...session,
+      draftIsian: value,
+    })
+  }
+
+  function handleSelectConfidence(levelId) {
+    if (isChecked || isSubmitting) return
+    onUpdateSession({
+      ...session,
+      draftConfidence: draftConfidence === levelId ? '' : levelId,
+    })
+  }
+
+  async function handleCheckAnswer() {
+    if (!canSubmit) return
+    setIsSubmitting(true)
+    setSubmitError('')
+
+    const startedAt = Number(session.questionStartedAt) || Date.now()
+    const waktuMs = Math.max(0, Math.round(Date.now() - startedAt))
+    const yakin = draftConfidence || undefined
+
+    const payload = isIsian
+      ? { soalId: currentQuestion.id, isian: draftIsian.trim(), waktuMs, ...(yakin ? { yakin } : {}) }
+      : { soalId: currentQuestion.id, opsiId: Number(draftSelected), waktuMs, ...(yakin ? { yakin } : {}) }
+
+    try {
+      const response = await jawabLatihan(session.percobaanId, payload, token)
+      const nextAnswers = {
+        ...answers,
+        [currentQuestion.id]: {
+          checked: true,
+          opsiId: isIsian ? null : Number(draftSelected),
+          isian: isIsian ? draftIsian.trim() : null,
+          yakin: draftConfidence || '',
+          benar: Boolean(response.benar),
+          kunciHuruf: response.kunciHuruf ?? null,
+          kunciTeks: response.kunciTeks ?? '',
+          pembahasan: response.pembahasan ?? '',
+          poin: Number(response.poin) || 0,
+        },
+      }
+      onUpdateSession({
+        ...session,
+        answers: nextAnswers,
+        percobaanSelesai: Boolean(response.percobaanSelesai),
+      })
+    } catch (err) {
+      if (err?.status === 401) {
+        onAuthExpired?.(err.message)
+        return
+      }
+      setSubmitError(err?.message || 'Jawaban gagal dikirim. Periksa koneksi internet lalu coba lagi.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  function handleNextAction() {
+    if (safeIndex < totalQuestions - 1) {
+      const nextIndex = safeIndex + 1
+      const nextQuestion = soalList[nextIndex]
+      const nextRecord = answers[nextQuestion.id]
+      onUpdateSession({
+        ...session,
+        currentIndex: nextIndex,
+        draftSelected: nextRecord?.opsiId ? String(nextRecord.opsiId) : '',
+        draftIsian: nextRecord?.isian ?? '',
+        draftConfidence: nextRecord?.yakin ?? '',
+        questionStartedAt: Date.now(),
+      })
+      setSubmitError('')
+      return
+    }
+
+    onUpdateSession({
+      ...session,
+      showResult: true,
+    })
+  }
+
+  const isAnswerCorrect = isChecked && Boolean(savedRecord?.benar)
+  const isLastQuestion = safeIndex === totalQuestions - 1
+  const nextButtonLabel = isLastQuestion ? 'Lihat hasil akhir' : 'Lanjut'
 
   return (
     <main className="practice-screen">
@@ -497,15 +580,15 @@ export default function PracticeScreen({
             <button
               className="practice-back-btn"
               type="button"
-              onClick={onBack}
-              aria-label="Kembali ke beranda"
+              onClick={onBackToLessons}
+              aria-label="Kembali ke daftar latihan"
             >
               <PracticeIcon name="chevronLeft" size={20} />
             </button>
             <div className="practice-header-text">
-              <h1>{moduleData.title}</h1>
+              <h1>{session.kuisJudul}</h1>
               <p>
-                Soal {currentIndex + 1} dari {totalQuestions} · {currentQuestion.level}
+                Soal {safeIndex + 1} dari {totalQuestions} · {currentQuestion.bloom}
               </p>
             </div>
           </header>
@@ -516,111 +599,103 @@ export default function PracticeScreen({
             aria-label="Progres pengerjaan soal"
             aria-valuemin={1}
             aria-valuemax={totalQuestions}
-            aria-valuenow={currentIndex + 1}
+            aria-valuenow={safeIndex + 1}
           >
-            {moduleData.questions.map((question, index) => {
+            {soalList.map((question, index) => {
               const record = answers[question.id]
               let segmentState = 'is-pending'
 
-              if (index === currentIndex && !record?.checked) {
+              if (index === safeIndex && !record?.checked) {
                 segmentState = 'is-current'
               } else if (record?.checked) {
-                segmentState =
-                  record.selected === question.correctOption ? 'is-correct' : 'is-incorrect'
+                segmentState = record.benar ? 'is-correct' : 'is-incorrect'
               }
 
-              const isViewingCurrent = index === currentIndex
-              const canJump = Boolean(record?.checked) || index === firstUncheckedIndex
-
               return (
-                <button
+                <span
                   key={question.id}
-                  type="button"
                   className={`practice-progress-segment ${segmentState}${
-                    isViewingCurrent ? ' is-viewing' : ''
-                  }`}
-                  onClick={() => {
-                    if (canJump) {
-                      goToQuestion(index)
-                    }
-                  }}
-                  disabled={!canJump}
-                  aria-label={`Soal ${index + 1}${
-                    record?.checked
-                      ? record.selected === question.correctOption
-                        ? ' (Benar)'
-                        : ' (Salah)'
-                      : index === currentIndex
-                        ? ' (Sedang dikerjakan)'
-                        : ' (Belum dikerjakan)'
+                    index === safeIndex ? ' is-viewing' : ''
                   }`}
                 />
               )
             })}
           </div>
 
+          {!isOnline && (
+            <p className="practice-inline-error" role="alert">
+              Koneksi internet terputus. Jawabanmu tetap tersimpan sementara di perangkat.
+            </p>
+          )}
+
           <section className="practice-question-card" aria-labelledby="practice-question-heading">
             <h2 id="practice-question-heading" className="practice-question-text">
-              {currentQuestion.prompt}
+              {currentQuestion.teks}
             </h2>
-
-            {currentQuestion.formula && (
-              <div className="practice-formula-chip" aria-label="Rumus perhitungan">
-                {currentQuestion.formula}
-              </div>
-            )}
-
-            <QuestionVisual visual={currentQuestion.visual} />
           </section>
 
-          <section className="practice-options" aria-label="Pilihan jawaban">
-            {currentQuestion.options.map((option) => {
-              const isSelected = activeSelected === option.letter
-              const isOptionCorrect = option.letter === currentQuestion.correctOption
+          {isIsian ? (
+            <section className="practice-isian-box" aria-label="Jawaban isian">
+              <label htmlFor="practice-isian-input">Ketik jawabanmu</label>
+              <input
+                id="practice-isian-input"
+                type="text"
+                value={activeIsian}
+                onChange={(event) => handleChangeIsian(event.target.value)}
+                disabled={isChecked || isSubmitting}
+                placeholder="Masukkan jawaban..."
+              />
+            </section>
+          ) : (
+            <section className="practice-options" aria-label="Pilihan jawaban">
+              {(currentQuestion.opsi || []).map((option) => {
+                const isSelected = activeSelected === String(option.id)
+                const isOptionCorrect = isChecked && savedRecord?.kunciHuruf === option.huruf
 
-              let stateClass = ''
-              if (isChecked) {
-                if (isOptionCorrect) {
-                  stateClass = 'is-correct'
+                let stateClass = ''
+                if (isChecked) {
+                  if (isOptionCorrect) {
+                    stateClass = 'is-correct'
+                  } else if (isSelected && !savedRecord?.benar) {
+                    stateClass = 'is-incorrect'
+                  }
                 } else if (isSelected) {
-                  stateClass = 'is-incorrect'
+                  stateClass = 'is-selected'
                 }
-              } else if (isSelected) {
-                stateClass = 'is-selected'
-              }
 
-              return (
-                <button
-                  key={option.letter}
-                  type="button"
-                  className={`practice-option ${stateClass}`.trim()}
-                  aria-pressed={isSelected}
-                  disabled={isChecked}
-                  onClick={() => handleSelectOption(option.letter)}
-                >
-                  <span className="practice-option-badge">{option.letter}</span>
-                  <span className="practice-option-value">{option.value}</span>
-                  {isChecked && isOptionCorrect && (
-                    <span className="practice-option-status is-correct" aria-hidden="true">
-                      <PracticeIcon name="check" size={16} />
-                    </span>
-                  )}
-                  {isChecked && isSelected && !isOptionCorrect && (
-                    <span className="practice-option-status is-incorrect" aria-hidden="true">
-                      <PracticeIcon name="close" size={16} />
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </section>
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={`practice-option ${stateClass}`.trim()}
+                    aria-pressed={isSelected}
+                    disabled={isChecked || isSubmitting}
+                    onClick={() => handleSelectOption(option.id)}
+                  >
+                    <span className="practice-option-badge">{option.huruf}</span>
+                    <span className="practice-option-value">{option.teks}</span>
+                    {isChecked && isOptionCorrect && (
+                      <span className="practice-option-status is-correct" aria-hidden="true">
+                        <PracticeIcon name="check" size={16} />
+                      </span>
+                    )}
+                    {isChecked && isSelected && !savedRecord?.benar && (
+                      <span className="practice-option-status is-incorrect" aria-hidden="true">
+                        <PracticeIcon name="close" size={16} />
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </section>
+          )}
 
           <section className="practice-confidence" aria-labelledby="confidence-label">
             <p id="confidence-label" className="practice-confidence-label">
-              Seberapa yakin dengan jawabanmu?
+              Seberapa yakin dengan jawabanmu? (opsional)
             </p>
             <div className="practice-confidence-grid" role="group" aria-labelledby="confidence-label">
-              {CONFIDENCE_LEVELS.map((level) => {
+              {CONFIDENCE_OPTIONS.map((level) => {
                 const isSelected = activeConfidence === level.id
                 return (
                   <button
@@ -628,7 +703,7 @@ export default function PracticeScreen({
                     type="button"
                     className={`practice-confidence-btn${isSelected ? ' is-selected' : ''}`}
                     aria-pressed={isSelected}
-                    disabled={isChecked}
+                    disabled={isChecked || isSubmitting}
                     onClick={() => handleSelectConfidence(level.id)}
                   >
                     {level.label}
@@ -638,24 +713,10 @@ export default function PracticeScreen({
             </div>
           </section>
 
-          {showHint && (
-            <section className="practice-hint-card" role="note" aria-label="Petunjuk soal">
-              <div className="practice-hint-head">
-                <span className="practice-hint-title">
-                  <PracticeIcon name="lightbulb" size={17} />
-                  <span>Petunjuk Soal</span>
-                </span>
-                <button
-                  type="button"
-                  className="practice-hint-close"
-                  onClick={() => setShowHint(false)}
-                  aria-label="Tutup petunjuk"
-                >
-                  <PracticeIcon name="close" size={16} />
-                </button>
-              </div>
-              <p>{currentQuestion.hint}</p>
-            </section>
+          {submitError && (
+            <div className="practice-inline-error" role="alert">
+              <p>{submitError}</p>
+            </div>
           )}
 
           {isChecked && (
@@ -671,8 +732,8 @@ export default function PracticeScreen({
                   </span>
                   <strong>
                     {isAnswerCorrect
-                      ? 'Jawabanmu benar!'
-                      : `Belum tepat · Jawaban benar: ${currentQuestion.correctOption}`}
+                      ? 'Benar! Jawabanmu tepat.'
+                      : `Belum tepat · Jawaban benar: ${savedRecord?.kunciHuruf ? `${savedRecord.kunciHuruf}. ` : ''}${savedRecord?.kunciTeks || ''}`}
                   </strong>
                 </div>
                 {activeConfidence && (
@@ -681,29 +742,22 @@ export default function PracticeScreen({
                   </span>
                 )}
               </div>
-              <p className="practice-feedback-explanation">{currentQuestion.explanation}</p>
+              {savedRecord?.pembahasan && (
+                <p className="practice-feedback-explanation">{savedRecord.pembahasan}</p>
+              )}
             </section>
           )}
         </div>
 
         <footer className="practice-actions">
-          <button
-            type="button"
-            className={`practice-hint-btn${showHint ? ' is-active' : ''}`}
-            aria-expanded={showHint}
-            onClick={() => setShowHint((prev) => !prev)}
-          >
-            Petunjuk
-          </button>
-
           {!isChecked ? (
             <button
               type="button"
               className="practice-submit-btn"
-              disabled={!draftSelected}
+              disabled={!canSubmit}
               onClick={handleCheckAnswer}
             >
-              Periksa jawaban
+              {isSubmitting ? 'Memeriksa...' : 'Periksa jawaban'}
             </button>
           ) : (
             <button
